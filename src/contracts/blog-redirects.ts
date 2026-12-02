@@ -36,4 +36,8 @@ export const BLOG_REDIRECTS = [
     path: 'chess/antichess/rules-and-principles',
     redirectTo: '/blog/chess/antichess/principles',
   },
+  {
+    path: 'cs/notes/symplectic-euler',
+    redirectTo: '/blog/cs/notes/euler-time-integration',
+  },
 ] as const;
