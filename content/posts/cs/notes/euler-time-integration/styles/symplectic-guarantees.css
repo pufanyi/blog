@@ -1,0 +1,183 @@
+/* SymplecticGuaranteesFigure */
+.se-sg {
+  margin: 1.5rem 0;
+}
+
+.se-sg-panel {
+  padding: 0.9rem 1rem 0.95rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--paper-bg);
+}
+
+.se-sg-scroll {
+  overflow-x: auto;
+}
+
+.se-sg-stage {
+  position: relative;
+  width: 100%;
+  min-width: 610px;
+}
+
+.se-sg-stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+  fill: var(--text-color);
+}
+
+.se-sg-heading {
+  fill: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+.se-sg-plot-bg,
+.se-sg-mini-bg {
+  fill: color-mix(in oklab, var(--surface-soft) 36%, var(--paper-bg));
+  stroke: color-mix(in oklab, var(--border-color) 55%, transparent);
+  stroke-width: 1.1;
+}
+
+.se-sg-axis {
+  stroke: color-mix(in oklab, var(--text-secondary) 52%, transparent);
+  stroke-width: 1.05;
+}
+
+.se-sg-patch-init {
+  fill: color-mix(in oklab, var(--text-secondary) 10%, transparent);
+  stroke: var(--text-secondary);
+  stroke-width: 1.35;
+  stroke-dasharray: 3.5 3;
+}
+
+.se-sg-patch-fe {
+  fill: color-mix(in oklab, var(--accent-rose) 18%, transparent);
+  stroke: var(--accent-rose);
+  stroke-width: 1.7;
+  stroke-dasharray: 5.5 3;
+}
+
+.se-sg-patch-be {
+  fill: color-mix(in oklab, var(--accent-blue) 18%, transparent);
+  stroke: var(--accent-blue);
+  stroke-width: 1.65;
+  stroke-dasharray: 6 2.5 1.5 2.5;
+}
+
+.se-sg-patch-se {
+  fill: color-mix(in oklab, var(--accent-teal) 24%, transparent);
+  stroke: var(--accent-teal);
+  stroke-width: 1.9;
+}
+
+.se-sg-swatch-init {
+  fill: color-mix(in oklab, var(--text-secondary) 14%, transparent);
+  stroke: var(--text-secondary);
+  stroke-width: 1.2;
+  stroke-dasharray: 2.5 2;
+}
+
+.se-sg-swatch-fe {
+  fill: color-mix(in oklab, var(--accent-rose) 24%, transparent);
+  stroke: var(--accent-rose);
+  stroke-width: 1.35;
+}
+
+.se-sg-swatch-be {
+  fill: color-mix(in oklab, var(--accent-blue) 24%, transparent);
+  stroke: var(--accent-blue);
+  stroke-width: 1.35;
+}
+
+.se-sg-swatch-se {
+  fill: color-mix(in oklab, var(--accent-teal) 28%, transparent);
+  stroke: var(--accent-teal);
+  stroke-width: 1.45;
+}
+
+.se-sg-row-label {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.se-sg-row-warn {
+  fill: var(--accent-rose);
+}
+
+.se-sg-row-ok {
+  fill: var(--accent-teal);
+}
+
+.se-sg-badge {
+  font-size: 10.75px;
+  font-weight: 600;
+}
+
+.se-sg-badge-fe {
+  fill: var(--accent-rose);
+}
+
+.se-sg-badge-be {
+  fill: var(--accent-blue);
+}
+
+.se-sg-badge-se {
+  fill: var(--accent-teal);
+}
+
+.se-sg-op {
+  fill: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.se-sg-legend {
+  fill: var(--text-secondary);
+  font-size: 11.25px;
+}
+
+.se-sg-tex {
+  position: absolute;
+  left: var(--se-sg-x);
+  top: var(--se-sg-y);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.se-sg-tex mjx-container {
+  margin: 0;
+}
+
+.se-sg-tex-center {
+  transform: translate(-50%, -50%);
+}
+
+.se-sg-tex-start {
+  transform: translate(0, -50%);
+}
+
+.se-sg-tex-end {
+  transform: translate(-100%, -50%);
+}
+
+.se-sg-axis-tex {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.se-sg-mini-tex {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.se-sg figcaption {
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
