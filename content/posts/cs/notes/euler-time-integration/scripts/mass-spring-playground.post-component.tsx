@@ -47,85 +47,35 @@ function MassSpringPlayground() {
             </button>
           </div>
 
-          <div className="ms-play-actions">
-            <button type="button" className="ms-play-play" data-ms-toggle="">
-              <svg
-                className="ms-play-icon"
-                viewBox="0 0 14 14"
-                width="12"
-                height="12"
-                aria-hidden="true"
-              >
-                <path data-ms-toggle-icon="" d="M3.2 2.2 11.6 7 3.2 11.8Z" fill="currentColor" />
-              </svg>
-              <span data-ms-toggle-label="">运行</span>
+          <div className="ms-play-pills" role="group" aria-label="预设结构">
+            <button
+              type="button"
+              className="ms-play-pill"
+              data-ms-preset="truss"
+              aria-pressed="true"
+            >
+              桁架
             </button>
             <button
               type="button"
-              className="ms-play-ghost"
-              data-ms-step=""
-              aria-label="单步推进"
-              title="单步推进 +1"
+              className="ms-play-pill"
+              data-ms-preset="chain"
+              aria-pressed="false"
             >
-              +1
+              摆链
             </button>
             <button
               type="button"
-              className="ms-play-ghost"
-              data-ms-reset=""
-              aria-label="重置网格"
-              title="重置网格"
+              className="ms-play-pill"
+              data-ms-preset="grid"
+              aria-pressed="false"
             >
-              <svg
-                className="ms-play-icon"
-                viewBox="0 0 16 16"
-                width="13"
-                height="13"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3.2 8a4.8 4.8 0 1 0 1.4-3.4L2.8 6.4M2.8 3.2v3.2H6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              网格
             </button>
           </div>
         </div>
 
         <div className="ms-play-stage-wrap">
-          <div className="ms-play-float-presets" data-ms-presets="" data-agent-omit="" hidden>
-            <div className="ms-play-pills" role="group" aria-label="预设结构">
-              <button
-                type="button"
-                className="ms-play-pill"
-                data-ms-preset="truss"
-                aria-pressed="true"
-              >
-                桁架
-              </button>
-              <button
-                type="button"
-                className="ms-play-pill"
-                data-ms-preset="chain"
-                aria-pressed="false"
-              >
-                摆链
-              </button>
-              <button
-                type="button"
-                className="ms-play-pill"
-                data-ms-preset="grid"
-                aria-pressed="false"
-              >
-                网格
-              </button>
-            </div>
-          </div>
-
           <div className="ms-play-hud" data-ms-telemetry="">
             <div className="ms-play-hud-item">
               <span className="ms-play-hud-label">
@@ -254,11 +204,52 @@ function MassSpringPlayground() {
             </g>
           </svg>
 
-          <div className="ms-play-banner" data-ms-banner="" data-agent-omit="" hidden>
-            <span data-ms-banner-text="">数值发散</span>
-            <button type="button" className="ms-play-banner-btn" data-ms-banner-reset="">
-              重置
-            </button>
+          <div className="ms-play-bottom-overlay" data-ms-dock="" data-agent-omit="" hidden>
+            <div className="ms-play-alert" data-ms-banner="" hidden>
+              <span data-ms-banner-text="" />
+            </div>
+            <div className="ms-play-dock">
+              <button type="button" className="ms-play-primary" data-ms-toggle="">
+                <svg
+                  className="ms-play-icon"
+                  viewBox="0 0 14 14"
+                  width="12"
+                  height="12"
+                  aria-hidden="true"
+                >
+                  <path data-ms-toggle-icon="" d="M3.2 2.2 11.6 7 3.2 11.8Z" fill="currentColor" />
+                </svg>
+                <span data-ms-toggle-label="">开始</span>
+              </button>
+              <button type="button" className="ms-play-secondary" data-ms-reset="">
+                <svg
+                  className="ms-play-icon"
+                  viewBox="0 0 16 16"
+                  width="13"
+                  height="13"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3.2 8a4.8 4.8 0 1 0 1.4-3.4L2.8 6.4M2.8 3.2v3.2H6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>重置</span>
+              </button>
+              <button
+                type="button"
+                className="ms-play-step"
+                data-ms-step=""
+                aria-label="单步推进"
+                title="单步推进 +1"
+              >
+                +1
+              </button>
+            </div>
           </div>
         </div>
 
@@ -297,7 +288,7 @@ function MassSpringPlayground() {
             </label>
           </div>
           <p className="ms-play-status" data-ms-status="" role="status">
-            点击「运行」开始仿真；拖动质点施加扰动，点击空白处可添加新质点。
+            点击「开始」启动仿真；拖动自由质点施加扰动，点击空白处可添加新质点。
           </p>
         </div>
       </div>

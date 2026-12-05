@@ -74,45 +74,6 @@
   cursor: grabbing;
 }
 
-.ms-play-float-presets {
-  position: absolute;
-  top: 0.65rem;
-  left: 0.75rem;
-  z-index: 1;
-}
-
-.ms-play-pills {
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid color-mix(in oklab, var(--border-color) 48%, transparent);
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--paper-bg) 86%, transparent);
-  backdrop-filter: blur(6px);
-  gap: 2px;
-}
-
-.ms-play-pill {
-  padding: 0.18rem 0.56rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.75rem;
-  line-height: 1.3;
-  cursor: pointer;
-}
-
-.ms-play-pill:hover {
-  color: var(--text-color);
-}
-
-.ms-play-pill[aria-pressed="true"] {
-  background: color-mix(in oklab, var(--surface-soft) 85%, var(--paper-bg));
-  color: var(--text-color);
-  font-weight: 600;
-}
-
 .ms-play-hud {
   position: absolute;
   top: 0.65rem;
@@ -178,36 +139,103 @@
   background: var(--accent-rose);
 }
 
-.ms-play-banner {
+/* Prominent bottom-center action dock */
+.ms-play-bottom-overlay {
   position: absolute;
   left: 50%;
-  bottom: 0.85rem;
+  bottom: 0.8rem;
   transform: translateX(-50%);
   z-index: 2;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.42rem 0.55rem 0.42rem 0.85rem;
-  border: 1px solid color-mix(in oklab, var(--accent-rose) 65%, transparent);
+  gap: 0.45rem;
+}
+
+.ms-play-alert {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--accent-rose) 60%, transparent);
   border-radius: 999px;
-  background: color-mix(in oklab, var(--paper-bg) 94%, var(--accent-rose));
-  box-shadow: var(--shadow-float);
-  color: var(--text-color);
-  font-size: 0.8rem;
+  background: color-mix(in oklab, var(--paper-bg) 92%, var(--accent-rose));
+  box-shadow: var(--shadow-raised);
+  color: var(--accent-rose);
+  font-size: 0.77rem;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.ms-play-banner-btn {
-  padding: 0.22rem 0.62rem;
+.ms-play-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem;
+  border: 1px solid color-mix(in oklab, var(--border-color) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--paper-bg) 90%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-float);
+}
+
+.ms-play-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 1rem;
   border: 0;
   border-radius: 999px;
-  background: var(--accent-rose);
+  background: var(--ms-accent);
   color: var(--on-accent);
   font: inherit;
-  font-size: 0.76rem;
+  font-size: 0.83rem;
   font-weight: 600;
+  line-height: 1.25;
   cursor: pointer;
+}
+
+.ms-play-primary:hover {
+  filter: brightness(1.06);
+}
+
+.ms-play-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--border-color) 65%, transparent);
+  border-radius: 999px;
+  background: var(--paper-bg);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.ms-play-secondary:hover {
+  border-color: var(--text-secondary);
+  background: color-mix(in oklab, var(--surface-soft) 55%, var(--paper-bg));
+}
+
+.ms-play-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.ms-play-step:hover {
+  background: color-mix(in oklab, var(--surface-soft) 65%, var(--paper-bg));
+  color: var(--text-color);
 }
 
 @media (max-width: 560px) {

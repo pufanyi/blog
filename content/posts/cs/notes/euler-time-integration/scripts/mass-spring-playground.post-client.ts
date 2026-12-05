@@ -25,7 +25,7 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
   const { signal } = abort;
 
   const controls = root.querySelector<HTMLElement>('[data-ms-controls]');
-  const presetsWrap = root.querySelector<HTMLElement>('[data-ms-presets]');
+  const dockWrap = root.querySelector<HTMLElement>('[data-ms-dock]');
   const footer = root.querySelector<HTMLElement>('[data-ms-footer]');
   const svg = root.querySelector<SVGSVGElement>('[data-ms-svg]');
   const springsLayer = root.querySelector<SVGGElement>('[data-ms-springs]');
@@ -37,7 +37,6 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
   const resetBtn = root.querySelector<HTMLButtonElement>('[data-ms-reset]');
   const banner = root.querySelector<HTMLElement>('[data-ms-banner]');
   const bannerText = root.querySelector<HTMLElement>('[data-ms-banner-text]');
-  const bannerReset = root.querySelector<HTMLButtonElement>('[data-ms-banner-reset]');
   const statusEl = root.querySelector<HTMLElement>('[data-ms-status]');
 
   const dtInput = root.querySelector<HTMLInputElement>('[data-ms-input="dt"]');
@@ -52,7 +51,7 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
 
   if (
     !controls ||
-    !presetsWrap ||
+    !dockWrap ||
     !footer ||
     !svg ||
     !springsLayer ||
@@ -64,7 +63,6 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     !resetBtn ||
     !banner ||
     !bannerText ||
-    !bannerReset ||
     !statusEl ||
     !dtInput ||
     !kInput ||
@@ -157,7 +155,7 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     }
     if (!running) {
       statusEl.textContent =
-        '点击「运行」开始仿真；拖动自由质点施加扰动，点击空白处添加新质点并自动连边。';
+        '点击「开始」启动仿真；拖动自由质点施加扰动，点击空白处添加新质点并自动连边。';
       return;
     }
     if (params.integrator === 'forward') {
@@ -216,7 +214,7 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     }
 
     root.dataset['msIntegrator'] = params.integrator;
-    toggleLabel.textContent = running ? '暂停' : '运行';
+    toggleLabel.textContent = running ? '暂停' : '开始';
     toggleIcon.setAttribute('d', running ? PAUSE_ICON : PLAY_ICON);
     updateStatusText();
   };
@@ -227,7 +225,7 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
       view.cancelAnimationFrame(rafId);
       rafId = 0;
     }
-    toggleLabel.textContent = '运行';
+    toggleLabel.textContent = '开始';
     toggleIcon.setAttribute('d', PLAY_ICON);
     updateStatusText();
   };
@@ -353,7 +351,6 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
   );
 
   resetBtn.addEventListener('click', resetSimulation, { signal });
-  bannerReset.addEventListener('click', resetSimulation, { signal });
 
   dtInput.addEventListener(
     'input',
@@ -455,7 +452,7 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
   }
 
   controls.hidden = false;
-  presetsWrap.hidden = false;
+  dockWrap.hidden = false;
   footer.hidden = false;
   syncSliderProgress(dtInput);
   syncSliderProgress(kInput);
