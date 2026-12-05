@@ -1,7 +1,8 @@
 ---
 title: "Euler Time Integration"
 date: "2026-11-25"
-description: "以多自由度力学仿真为主线，结合一维振子直觉与高维矩阵结构，系统展开 Forward Euler、Backward Euler（Newton 求解与增量势）与 Symplectic Euler（相空间错切、非分离辛性与 Shadow Hamiltonian）的机制与工程边界。"
+updated: "2026-12-05"
+description: "以多自由度力学仿真为主线，从显式与隐式欧拉法出发，展开 Symplectic Euler 的相空间错切与非分离辛性，继而通过模态谱稳定性、Shadow Hamiltonian、增量势优化与二维弹簧质点交互实验，系统剖析三种一阶时间积分的机制与工程边界。"
 authors:
   - "Fanyi Pu"
   - "Gemini 4 Carbon"
@@ -70,72 +71,11 @@ $$
 
 胡渊鸣的 [GAMES 201](https://yuanming.taichi.graphics/teaching/2020-games201/) 是直接做一次线性近似的，[Physics-Based Simulation](https://phys-sim-book.github.io/) 书里是用了牛顿迭代法。而实际上因为开销问题，我们确实只需要做一次线性近似，或者使用其他数值方法。
 
-## 谱稳定性与数值阻尼
-
-考察多自由度弹性系统在稳定平衡位置 $x^*$ 附近的微小振动。对位移 $u = x - x^*$ 线性化后得到无阻尼耦合方程 $M\ddot{u} + Ku = 0$，其中切线刚度矩阵 $K = \nabla^2 V(x^*)$ 与质量矩阵 $M$ 均对称正定。通过广义特征值分解 $K\phi_i = \omega_i^2 M\phi_i$，这组 $d$ 维耦合方程可以沿各阶主模态（normal modes）解耦为 $d$ 个互不干扰的一维谐振子，对应一组固有频率谱 $0 < \omega_1 \le \omega_2 \le \dots \le \omega_{\max}$：低频 $\omega_1$ 对应物体的整体摆动或弯曲，而最高频 $\omega_{\max}$ 则由网格中最硬的材料或最短的边决定。
-
-因此，要判断整个高维系统的线性稳定性，只需写出单个固有频率为 $\omega$ 的模态振子 $\dot{q} = v,\; \dot{v} = -\omega^2 q$（在一维弹簧 $m\ddot{x} = -kx$ 中即 $\omega = \sqrt{k/m}$），考察单步线性转移 $\begin{bmatrix} q_{n+1} \\ v_{n+1} \end{bmatrix} = G \begin{bmatrix} q_n \\ v_n \end{bmatrix}$ 的特征值模长。
-
-对于 Forward Euler，单模态转移矩阵及其特征值为：
-
-$$
-G_{\mathrm{FE}} =
-\begin{bmatrix}
-1 & \Delta t \\
--\omega^2\Delta t & 1
-\end{bmatrix},
-\qquad
-\lambda_{1,2} = 1 \pm i\omega\Delta t
-$$
-
-对任意步长 $\Delta t > 0$，特征值模长恒满足 $|\lambda_{1,2}| = \sqrt{1 + \omega^2\Delta t^2} > 1$。在标准复测试方程 $\dot{y} = \mu y$ 中，Forward Euler 的绝对稳定域 $|1 + \mu\Delta t| \le 1$ 是复平面上以 $-1$ 为圆心、$1$ 为半径的圆盘，除原点外完全不包含虚轴 $\mu = \pm i\omega$。这意味着它是 **unconditionally unstable** 的：在高维网格中，无论 $\Delta t$ 缩得多小，所有振荡模态都会发散，且最高频模态 $\omega_{\max}$ 会最先按 $(1 + \omega_{\max}^2\Delta t^2)^{n/2}$ 指数级爆炸。
-
-对于 Backward Euler，隐式线性方程组 $\begin{bmatrix} 1 & -\Delta t \\ \omega^2\Delta t & 1 \end{bmatrix}\begin{bmatrix} q_{n+1} \\ v_{n+1} \end{bmatrix} = \begin{bmatrix} q_n \\ v_n \end{bmatrix}$ 求逆后得到：
-
-$$
-G_{\mathrm{BE}} = \frac{1}{1 + \omega^2\Delta t^2}
-\begin{bmatrix}
-1 & \Delta t \\
--\omega^2\Delta t & 1
-\end{bmatrix},
-\qquad
-\lambda_{1,2} = \frac{1}{1 \mp i\omega\Delta t}
-$$
-
-对任意 $\Delta t > 0$ 与任意模态频率 $\omega$ 都有 $|\lambda_{1,2}| = (1 + \omega^2\Delta t^2)^{-1/2} < 1$。其绝对稳定域 $|1 - \mu\Delta t| \ge 1$ 覆盖整个左半复平面及虚轴（**A-stable**），且当 $\omega\Delta t \to \infty$ 时 $|\lambda_{1,2}| \to 0$（**L-stable**）。放在高维系统中看，这是一把双刃剑：它能在单步内强力抹平 $\omega_{\max}\Delta t \gg 1$ 的极高频刚性振荡，从而允许取大步长；但对于原本应当持续的低频主体运动，$|\lambda_{1,2}| < 1$ 也会令振幅每步人为衰减，系统能量被数值格式凭空耗散，即 **numerical damping**。
-
-## 隐式求解与增量势
-
-在高维非线性仿真中，Backward Euler 除数值阻尼外，还需要承担每步求解 $d$ 维非线性方程组的开销。将 $v_{n+1} = (x_{n+1} - x_n)/\Delta t$ 代入速度更新式消去 $v_{n+1}$，并记无外力惯性预测位置为 $\tilde{x}_n = x_n + \Delta t\,v_n$，后向欧拉步等价于在 $\mathbb{R}^d$ 上求解非线性残差方程：
-
-$$
-g(x) = M(x - \tilde{x}_n) - \Delta t^2 f(x) = M(x - \tilde{x}_n) + \Delta t^2 \nabla V(x) = 0
-$$
-
-使用 Newton's method 求解时，在第 $k$ 次迭代点 $x^{(k)}$ 处做一阶展开 $g(x^{(k)} + \Delta x) \approx g(x^{(k)}) + \nabla g(x^{(k)})\Delta x = 0$，每轮迭代需要求解如下 $d \times d$ 稀疏线性方程组并更新 $x^{(k+1)} = x^{(k)} + \Delta x$：
-
-$$
-\left(M + \Delta t^2 \nabla^2 V(x^{(k)})\right)\Delta x = -\left(M(x^{(k)} - \tilde{x}_n) + \Delta t^2 \nabla V(x^{(k)})\right)
-$$
-
-进一步观察残差 $g(x)$，它恰好是标量函数
-
-$$
-E(x) = \frac{1}{2}(x - \tilde{x}_n)^{\top}M(x - \tilde{x}_n) + \Delta t^2 V(x)
-$$
-
-的梯度 $\nabla E(x) = 0$。$E(x)$ 被称为 **Incremental Potential**（增量势）：第一项衡量新位置偏离惯性预测 $\tilde{x}_n$ 的动能代价，第二项衡量势能代价，隐式时间步由此转化为 $\mathbb{R}^d$ 上的无约束优化问题 $x_{n+1} = \arg\min_x E(x)$。
-
-这一优化形式揭示了高维隐式积分的两重工程权衡：
-
-- **大步长下的病态与非正定问题**：在平衡态附近，经质量预条件后的系统特征值为 $1 + \omega_i^2\Delta t^2$，当 $\omega_{\max}\Delta t \gg 1$ 时线性系统条件数按 $O(\omega_{\max}^2\Delta t^2)$ 恶化，拖慢线性求解收敛；当弹性体受压屈曲导致局部 $\nabla^2 V$ 非正定时，纯 Newton 步可能失去下降方向，工程上需配合 Hessian 正定修正与 line search 保证全局收敛。
-- **保守与显式的两难**：Forward Euler 显式廉价却因 $|\lambda| > 1$ 必然爆炸；Backward Euler 无条件稳定却需非线性迭代与稀疏线性求解，且因 $|\lambda| < 1$ 持续耗散能量。
-
-这就引出一个核心问题：在一阶欧拉框架下，能否既保持完全 explicit 的零求解开销，又令保守振荡的特征值严格落在单位圆 $|\lambda| = 1$ 上？
-
 ## 相空间与 Symplectic Euler
 
-要构造不人为放大也不耗散振荡能量的离散格式，需要从 Hamiltonian 视角考察 phase space 的几何结构。令广义坐标 $q = x \in \mathbb{R}^d$、广义动量 $p = Mv \in \mathbb{R}^d$，可分离力学系统的总能量为：
+Forward Euler 与 Backward Euler 都把位置与速度的导数同步取在同一端点（全取 $t_n$ 或全取 $t_{n+1}$）。如果转而将两个方程分别取在相邻端点——先更新速度，再用新速度更新位置——就得到第三种一阶欧拉格式 **Symplectic Euler**。要看清这一微小改动背后的几何机制，需要从 Hamiltonian 视角考察 phase space 的结构。
+
+令广义坐标 $q = x \in \mathbb{R}^d$、广义动量 $p = Mv \in \mathbb{R}^d$，可分离力学系统的总能量为：
 
 $$
 H(q, p) = T(p) + V(q) = \frac{1}{2}p^{\top}M^{-1}p + V(q)
@@ -163,7 +103,7 @@ J_{\mathrm{FE}} =
 \det J_{\mathrm{FE}} = 1 + T''(p_n)V''(q_n)\Delta t^2
 $$
 
-在弹簧振子下 $\det J_{\mathrm{FE}} = 1 + \omega^2\Delta t^2 > 1$（恰为 $|\lambda|^2$），每步都把相面积放大，轨迹必然向外螺旋发散；同理 Backward Euler 的 $\det J_{\mathrm{BE}} = (1 + \omega^2\Delta t^2)^{-1} < 1$，每步压缩相面积而向内坍缩。
+在一维弹簧振子 $m\ddot{x} = -kx$（固有频率 $\omega = \sqrt{k/m}$）下，$\det J_{\mathrm{FE}} = 1 + \omega^2\Delta t^2 > 1$，每步都把相面积放大，轨迹必然向外螺旋发散；同理 Backward Euler 的 $\det J_{\mathrm{BE}} = (1 + \omega^2\Delta t^2)^{-1} < 1$，每步压缩相面积而向内坍缩。
 
 $\det J_{\mathrm{FE}}$ 偏离 $1$ 的原因在于两个副对角元同时非零。利用 $T(p)$ 与 $V(q)$ 互不耦合的性质，只需把同步更新拆成相平面上两次交替的 **shear**（错切）变换，每次固定一个变量平移另一个变量：先固定 $q_n$ 更新动量 $p_{n+1} = p_n - V'(q_n)\Delta t$（竖直错切），再固定刚算出的新动量 $p_{n+1}$ 更新位置 $q_{n+1} = q_n + T'(p_{n+1})\Delta t$（水平错切）。两步各自的 Jacobian 都是对角线为 $1$ 的三角矩阵：
 
@@ -267,11 +207,75 @@ $$
 
 这也解释了 Semi-Implicit Euler 这一名称的真正由来：在一般非分离系统下，第一式右端含有未知的 $p_{n+1}$，需要隐式求解，求得后再显式代入第二式更新 $q_{n+1}$，整个格式“半隐半显”。只是在笛卡尔网格仿真常见的可分离系统 $H(q, p) = T(p) + V(q)$ 中，$\nabla_q H(q_n, p_{n+1}) = \nabla V(q_n)$ 恰好不含 $p_{n+1}$（$H_{qp} = 0$，$B = J_1^{-1}$，$A = J_2$），隐式方程自动退化成了无需迭代的显式更新。
 
+## 谱稳定性与数值阻尼
+
+有了三种一阶欧拉格式的完整定义后，下面从线性模态谱的角度定量刻画它们的稳定性边界与能量行为。考察多自由度弹性系统在稳定平衡位置 $x^*$ 附近的微小振动。对位移 $u = x - x^*$ 线性化后得到无阻尼耦合方程 $M\ddot{u} + Ku = 0$，其中切线刚度矩阵 $K = \nabla^2 V(x^*)$ 与质量矩阵 $M$ 均对称正定。通过广义特征值分解 $K\phi_i = \omega_i^2 M\phi_i$，这组 $d$ 维耦合方程可以沿各阶主模态（normal modes）解耦为 $d$ 个互不干扰的一维谐振子，对应一组固有频率谱 $0 < \omega_1 \le \omega_2 \le \dots \le \omega_{\max}$：低频 $\omega_1$ 对应物体的整体摆动或弯曲，而最高频 $\omega_{\max}$ 则由网格中最硬的材料或最短的边决定。
+
+因此，要判断整个高维系统的线性稳定性，只需写出单个固有频率为 $\omega$ 的模态振子 $\dot{q} = v,\; \dot{v} = -\omega^2 q$（在一维弹簧 $m\ddot{x} = -kx$ 中即 $\omega = \sqrt{k/m}$），考察单步线性转移 $\begin{bmatrix} q_{n+1} \\ v_{n+1} \end{bmatrix} = G \begin{bmatrix} q_n \\ v_n \end{bmatrix}$ 的特征值模长。
+
+对于 **Forward Euler**，单模态转移矩阵及其特征值为：
+
+$$
+G_{\mathrm{FE}} =
+\begin{bmatrix}
+1 & \Delta t \\
+-\omega^2\Delta t & 1
+\end{bmatrix},
+\qquad
+\lambda_{1,2} = 1 \pm i\omega\Delta t
+$$
+
+对任意步长 $\Delta t > 0$，特征值模长恒满足 $|\lambda_{1,2}| = \sqrt{1 + \omega^2\Delta t^2} > 1$（其平方 $|\lambda_{1,2}|^2 = \det G_{\mathrm{FE}}$ 正是前文相空间面积每步的膨胀倍率）。在标准复测试方程 $\dot{y} = \mu y$ 中，Forward Euler 的绝对稳定域 $|1 + \mu\Delta t| \le 1$ 是复平面上以 $-1$ 为圆心、$1$ 为半径的圆盘，除原点外完全不包含虚轴 $\mu = \pm i\omega$。这意味着它是 **unconditionally unstable** 的：在高维网格中，无论 $\Delta t$ 缩得多小，所有振荡模态都会发散，且最高频模态 $\omega_{\max}$ 会最先按 $(1 + \omega_{\max}^2\Delta t^2)^{n/2}$ 指数级爆炸。
+
+对于 **Backward Euler**，隐式线性方程组 $\begin{bmatrix} 1 & -\Delta t \\ \omega^2\Delta t & 1 \end{bmatrix}\begin{bmatrix} q_{n+1} \\ v_{n+1} \end{bmatrix} = \begin{bmatrix} q_n \\ v_n \end{bmatrix}$ 求逆后得到：
+
+$$
+G_{\mathrm{BE}} = \frac{1}{1 + \omega^2\Delta t^2}
+\begin{bmatrix}
+1 & \Delta t \\
+-\omega^2\Delta t & 1
+\end{bmatrix},
+\qquad
+\lambda_{1,2} = \frac{1}{1 \mp i\omega\Delta t}
+$$
+
+对任意 $\Delta t > 0$ 与任意模态频率 $\omega$ 都有 $|\lambda_{1,2}| = (1 + \omega^2\Delta t^2)^{-1/2} < 1$（同样满足 $|\lambda_{1,2}|^2 = \det G_{\mathrm{BE}} < 1$）。其绝对稳定域 $|1 - \mu\Delta t| \ge 1$ 覆盖整个左半复平面及虚轴（**A-stable**），且当 $\omega\Delta t \to \infty$ 时 $|\lambda_{1,2}| \to 0$（**L-stable**）。放在高维系统中看，这是一把双刃剑：它能在单步内强力抹平 $\omega_{\max}\Delta t \gg 1$ 的极高频刚性振荡，从而允许取大步长；但对于原本应当持续的低频主体运动，$|\lambda_{1,2}| < 1$ 也会令振幅每步人为衰减，系统能量被数值格式凭空耗散，即 **numerical damping**。
+
+对于 **Symplectic Euler**，将两次错切相乘得到单模态转移矩阵：
+
+$$
+G_{\mathrm{SE}} =
+\begin{bmatrix}
+1 & \Delta t \\
+0 & 1
+\end{bmatrix}
+\begin{bmatrix}
+1 & 0 \\
+-\omega^2\Delta t & 1
+\end{bmatrix}
+=
+\begin{bmatrix}
+1 - \omega^2\Delta t^2 & \Delta t \\
+-\omega^2\Delta t & 1
+\end{bmatrix}
+$$
+
+其特征方程为 $\lambda^2 - (2 - \omega^2\Delta t^2)\lambda + 1 = 0$，两根之积恒为 $\det G_{\mathrm{SE}} = 1$：
+
+- 当 $\omega\Delta t < 2$ 时，判别式 $(\omega^2\Delta t^2 - 2)^2 - 4 < 0$，特征值为一对共轭复根且模长严格满足 $|\lambda_{1,2}| = 1$，既不放大也不耗散振幅；
+- 一旦 $\omega\Delta t > 2$，判别式转正，出现两个实特征值，其中一个严格满足 $|\lambda| > 1$（另一根为 $1/\lambda$），对应模态立即按指数规律失稳发散。
+
+因此，Symplectic Euler 在多自由度系统上是 **conditionally stable** 的，全局稳定步长上限由最高固有频率决定：
+
+$$
+\Delta t < \frac{2}{\omega_{\max}}
+$$
+
 ## Shadow Hamiltonian
 
-严格保辛并不意味着每一步都精确守恒原始能量 $H(q_n, p_n)$。**Ge–Marsden 定理**指出：对一般非可积哈密顿系统，固定步长的辛积分器不可能在严格保辛的同时精确守恒原 Hamiltonian，否则它只能是精确轨迹的时间重参数化。
+严格保辛（以及稳定域内 $|\lambda| = 1$）并不意味着每一步都精确守恒原始能量 $H(q_n, p_n)$。**Ge–Marsden 定理**指出：对一般非可积哈密顿系统，固定步长的辛积分器不可能在严格保辛的同时精确守恒原 Hamiltonian，否则它只能是精确轨迹的时间重参数化。
 
-Symplectic Euler 之所以不会发生长期能量漂移，是因为 backward error analysis 保证辛积分器的离散轨迹在极长时间尺度上落在某个微扰后的 **Shadow Hamiltonian** $\tilde{H}(q, p) = H(q, p) + O(\Delta t)$ 的等值面上。
+Symplectic Euler 之所以在 $\Delta t < \frac{2}{\omega_{\max}}$ 内不会发生长期能量漂移，是因为 backward error analysis 保证辛积分器的离散轨迹在极长时间尺度上落在某个微扰后的 **Shadow Hamiltonian** $\tilde{H}(q, p) = H(q, p) + O(\Delta t)$ 的等值面上。
 
 先在一维弹簧振子 $H(q, p) = \frac{p^2}{2m} + \frac{1}{2}kq^2$（$\omega = \sqrt{k/m}$）上看清这个守恒量的具体形态。利用 $p_n = p_{n+1} + k\Delta t\,q_n$ 与 $q_{n+1} = q_n + \frac{\Delta t}{m}p_{n+1}$，把修正二次型 $\hat{H}(q, p) = H(q, p) - \frac{k\Delta t}{2m}qp$ 在前后两步同时按中间量 $(q_n, p_{n+1})$ 展开，二阶项恰好消去：
 
@@ -312,13 +316,52 @@ $$
 \end{aligned}
 $$
 
-要让 $\hat{H}(q, p) = \hat{H}(q_0, p_0)$ 在 $\mathbb{R}^{2d}$ 中围成一个紧致闭合的高维超椭球面，上述分块二次型矩阵必须严格正定。由于右下块 $M^{-1} \succ 0$，整块矩阵正定当且仅当关于 $M^{-1}$ 的 Schur 补满足 $S = K - \frac{\Delta t^2}{4}KM^{-1}K \succ 0$。在满足 $\Phi^{\top}M\Phi = I,\; \Phi^{\top}K\Phi = \Lambda = \operatorname{diag}(\omega_1^2, \dots, \omega_{\max}^2)$ 的模态基下，$\Phi^{\top}S\Phi = \Lambda\left(I - \frac{\Delta t^2}{4}\Lambda\right) \succ 0$ 等价于全部 $d$ 个主模态同时处于各自的椭圆稳定区内（$1 - \frac{\omega_i^2\Delta t^2}{4} > 0$），从而给出多自由度系统的全局稳定步长上限：
+要让 $\hat{H}(q, p) = \hat{H}(q_0, p_0)$ 在 $\mathbb{R}^{2d}$ 中围成一个紧致闭合的高维超椭球面，上述分块二次型矩阵必须严格正定。由于右下块 $M^{-1} \succ 0$，整块矩阵正定当且仅当关于 $M^{-1}$ 的 Schur 补满足 $S = K - \frac{\Delta t^2}{4}KM^{-1}K \succ 0$。在满足 $\Phi^{\top}M\Phi = I,\; \Phi^{\top}K\Phi = \Lambda = \operatorname{diag}(\omega_1^2, \dots, \omega_{\max}^2)$ 的模态基下，$\Phi^{\top}S\Phi = \Lambda\left(I - \frac{\Delta t^2}{4}\Lambda\right) \succ 0$ 等价于全部 $d$ 个主模态同时处于各自的椭圆稳定区内（$1 - \frac{\omega_i^2\Delta t^2}{4} > 0$），再次精确导出 $\Delta t < \frac{2}{\omega_{\max}}$。
+
+这把模态谱分析与相空间几何统一起来：在稳定边界内，所有模态均落在闭合超椭球面上；一旦步长越过 $\frac{2}{\omega_{\max}}$，即便绝大部分低频光滑模态仍稳定，最高频模态 $\omega_{\max}$ 对应的截面也会率先从闭合椭圆撕裂成双曲线，导致网格沿最硬或最短边发生高频爆炸。
+
+## 隐式求解与增量势
+
+当材料的杨氏模量很高或网格划分极细时，最高固有频率 $\omega_{\max}$ 会急剧攀升，使 Symplectic Euler 的显式稳定步长上限 $\Delta t < \frac{2}{\omega_{\max}}$ 苛刻到难以接受。为了在刚性系统上取大步长，工程仿真往往需要回到无条件稳定的 Backward Euler，并承担每步求解 $d$ 维非线性方程组的开销。
+
+将 $v_{n+1} = (x_{n+1} - x_n)/\Delta t$ 代入速度更新式消去 $v_{n+1}$，并记无外力惯性预测位置为 $\tilde{x}_n = x_n + \Delta t\,v_n$，后向欧拉步等价于在 $\mathbb{R}^d$ 上求解非线性残差方程：
 
 $$
-\Delta t < \frac{2}{\omega_{\max}}
+g(x) = M(x - \tilde{x}_n) - \Delta t^2 f(x) = M(x - \tilde{x}_n) + \Delta t^2 \nabla V(x) = 0
 $$
 
-这也把全文的模态谱分析与相空间几何统一起来：当 $\Delta t < \frac{2}{\omega_{\max}}$ 时，所有模态的放大矩阵特征值均满足 $|\lambda| = 1$，系统是 **conditionally stable** 的，总机械能在真实值附近做 $O(\Delta t)$ 有界振荡；一旦步长越过 $\frac{2}{\omega_{\max}}$，即便绝大部分低频光滑模态仍稳定，最高频模态 $\omega_{\max}$ 对应的截面也会率先从闭合椭圆撕裂成双曲线（出现实特征值 $|\lambda| > 1$），导致网格沿最硬或最短边发生高频爆炸。
+使用 Newton's method 求解时，在第 $k$ 次迭代点 $x^{(k)}$ 处做一阶展开 $g(x^{(k)} + \Delta x) \approx g(x^{(k)}) + \nabla g(x^{(k)})\Delta x = 0$，每轮迭代需要求解如下 $d \times d$ 稀疏线性方程组并更新 $x^{(k+1)} = x^{(k)} + \Delta x$：
+
+$$
+\left(M + \Delta t^2 \nabla^2 V(x^{(k)})\right)\Delta x = -\left(M(x^{(k)} - \tilde{x}_n) + \Delta t^2 \nabla V(x^{(k)})\right)
+$$
+
+进一步观察残差 $g(x)$，它恰好是标量函数
+
+$$
+E(x) = \frac{1}{2}(x - \tilde{x}_n)^{\top}M(x - \tilde{x}_n) + \Delta t^2 V(x)
+$$
+
+的梯度 $\nabla E(x) = 0$。$E(x)$ 被称为 **Incremental Potential**（增量势）：第一项衡量新位置偏离惯性预测 $\tilde{x}_n$ 的动能代价，第二项衡量势能代价，隐式时间步由此转化为 $\mathbb{R}^d$ 上的无约束优化问题 $x_{n+1} = \arg\min_x E(x)$。
+
+这一优化形式揭示了高维隐式积分的两重工程权衡：
+
+- **大步长下的病态与非正定问题**：在平衡态附近，经质量预条件后的系统特征值为 $1 + \omega_i^2\Delta t^2$，当 $\omega_{\max}\Delta t \gg 1$ 时线性系统条件数按 $O(\omega_{\max}^2\Delta t^2)$ 恶化，拖慢线性求解收敛；当弹性体受压屈曲导致局部 $\nabla^2 V$ 非正定时，纯 Newton 步可能失去下降方向，工程上需配合 Hessian 正定修正与 line search 保证全局收敛。
+- **单步线性近似**：若从 $x^{(0)} = x_n$ 出发仅执行一步线性化求解，即退化回第一节中直接以 $\left(M - \Delta t^2\frac{\partial f}{\partial x}(x_n)\right)v_{n+1} = Mv_n + \Delta t\,f(x_n)$ 更新速度的做法，大幅省去外层迭代开销。
+
+## 交互实验：二维弹簧质点系统
+
+为了直观体会三种积分器的发散、条件稳定与数值阻尼，下面构造一个类似 GAMES 201 课堂演示的二维 **mass-spring system**（弹簧质点系统）。设网格包含若干质点 $x_i \in \mathbb{R}^2$（顶部若干锚点固定，其余受重力 $m_i g$ 作用）与若干胡克弹簧 $(i, j)$，其原长为 $L_{ij}$、劲度系数为 $k$。记边向量 $d = x_j - x_i$、方向单位向量 $\hat{d} = d / \|d\|$，弹簧施加在质点 $i$ 上的弹力及其切线刚度块为：
+
+$$
+f_{ij} = k\left(\|d\| - L_{ij}\right)\hat{d},
+\qquad
+K_{ij} = -\frac{\partial f_{ij}}{\partial x_i} = k\left[\left(1 - \frac{L_{ij}}{\|d\|}\right)I + \frac{L_{ij}}{\|d\|}\hat{d}\hat{d}^{\top}\right]
+$$
+
+其中隐式步直接采用第一节的单步线性化方程 $\left(M + \Delta t^2 K\right)v_{n+1} = Mv_n + \Delta t\,f(x_n)$（当弹簧受压 $\|d\| < L_{ij}$ 导致横向特征值 $1 - L_{ij}/\|d\| < 0$ 时，将其截断为 $0$ 以保证切线刚度矩阵对称半正定）。整个网络的最高固有频率满足 $\omega_{\max} \propto \sqrt{k/m}$，你可以直接拖动质点、在空白处点击添加新质点，并调节 $\Delta t$ 与 $k$ 观察 $\omega_{\max}\Delta t$ 跨过临界值 $2$ 时的突变：
+
+<MassSpringPlayground />
 
 ## 对比与适用场景
 
