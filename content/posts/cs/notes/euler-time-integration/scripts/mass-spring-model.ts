@@ -73,9 +73,9 @@ export function createPresetState(preset: PresetKind, params: SimParams): SimSta
   if (preset === 'truss') {
     // Hanging triangular truss (GAMES 201 style) with slight initial swing
     const cx = STAGE.width / 2;
-    const topY = 58;
+    const topY = 56;
     const dx = 76;
-    const dy = 66;
+    const dy = 64;
     nodes.push(makeNode(cx - dx, topY, true)); // 0
     nodes.push(makeNode(cx + dx, topY, true)); // 1
     nodes.push(makeNode(cx - dx * 0.5, topY + dy, false, 0.35, 0)); // 2
@@ -107,7 +107,7 @@ export function createPresetState(preset: PresetKind, params: SimParams): SimSta
     nodes[7].y += 14;
   } else if (preset === 'chain') {
     const cx = STAGE.width / 2;
-    const topY = 54;
+    const topY = 56;
     const step = 46;
     nodes.push(makeNode(cx, topY, true));
     for (let i = 1; i <= 5; i++) {

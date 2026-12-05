@@ -14,6 +14,8 @@ import {
 } from './mass-spring-model';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const PLAY_ICON = 'M3.2 2.2 11.6 7 3.2 11.8Z';
+const PAUSE_ICON = 'M3.2 2.4h2.6v9.2H3.2ZM8.2 2.4h2.6v9.2H8.2Z';
 
 function bindMassSpringPlayground(root: HTMLElement): () => void {
   const view = root.ownerDocument.defaultView;
@@ -23,10 +25,14 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
   const { signal } = abort;
 
   const controls = root.querySelector<HTMLElement>('[data-ms-controls]');
+  const presetsWrap = root.querySelector<HTMLElement>('[data-ms-presets]');
+  const footer = root.querySelector<HTMLElement>('[data-ms-footer]');
   const svg = root.querySelector<SVGSVGElement>('[data-ms-svg]');
   const springsLayer = root.querySelector<SVGGElement>('[data-ms-springs]');
   const nodesLayer = root.querySelector<SVGGElement>('[data-ms-nodes]');
   const toggleBtn = root.querySelector<HTMLButtonElement>('[data-ms-toggle]');
+  const toggleLabel = root.querySelector<HTMLElement>('[data-ms-toggle-label]');
+  const toggleIcon = root.querySelector<SVGPathElement>('[data-ms-toggle-icon]');
   const stepBtn = root.querySelector<HTMLButtonElement>('[data-ms-step]');
   const resetBtn = root.querySelector<HTMLButtonElement>('[data-ms-reset]');
   const banner = root.querySelector<HTMLElement>('[data-ms-banner]');
@@ -42,14 +48,18 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
   const statStep = root.querySelector<HTMLElement>('[data-ms-stat="step"]');
   const statRatio = root.querySelector<HTMLElement>('[data-ms-stat="ratio"]');
   const statEnergy = root.querySelector<HTMLElement>('[data-ms-stat="energy"]');
-  const statCount = root.querySelector<HTMLElement>('[data-ms-stat="count"]');
+  const gaugeFill = root.querySelector<HTMLElement>('[data-ms-gauge]');
 
   if (
     !controls ||
+    !presetsWrap ||
+    !footer ||
     !svg ||
     !springsLayer ||
     !nodesLayer ||
     !toggleBtn ||
+    !toggleLabel ||
+    !toggleIcon ||
     !stepBtn ||
     !resetBtn ||
     !banner ||
@@ -63,7 +73,7 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     !statStep ||
     !statRatio ||
     !statEnergy ||
-    !statCount
+    !gaugeFill
   ) {
     return () => undefined;
   }
@@ -85,7 +95,7 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
   let cachedOmegaMax = estimateMaxOmega(state, params);
 
   const springEls: SVGLineElement[] = [];
-  const nodeEls: SVGCircleElement[] = [];
+  const nodeEls: SVGGElement[] = [];
 
   const syncSliderProgress = (input: HTMLInputElement) => {
     if (view.CSS?.supports?.('accent-color', 'auto')) return;
@@ -95,6 +105,17 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     input.style.setProperty('--progress', `${pct.toFixed(1)}%`);
   };
 
+  const makeSvgEl = <K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attrs: Record<string, string>,
+  ): SVGElementTagNameMap[K] => {
+    const el = root.ownerDocument.createElementNS(SVG_NS, tag);
+    for (const [key, val] of Object.entries(attrs)) {
+      el.setAttribute(key, val);
+    }
+    return el;
+  };
+
   const rebuildDom = () => {
     springsLayer.textContent = '';
     nodesLayer.textContent = '';
@@ -102,8 +123,7 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     nodeEls.length = 0;
 
     for (const spring of state.springs) {
-      const line = root.ownerDocument.createElementNS(SVG_NS, 'line');
-      line.setAttribute('class', 'ms-play-spring');
+      const line = makeSvgEl('line', { class: 'ms-play-spring' });
       line.dataset['msSpring'] = `${spring.a}-${spring.b}`;
       springsLayer.appendChild(line);
       springEls.push(line);
@@ -111,12 +131,17 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
 
     for (let i = 0; i < state.nodes.length; i++) {
       const node = state.nodes[i];
-      const circle = root.ownerDocument.createElementNS(SVG_NS, 'circle');
-      circle.setAttribute('class', node.fixed ? 'ms-play-node ms-play-node-fixed' : 'ms-play-node');
-      circle.setAttribute('r', node.fixed ? '7' : '6.5');
-      circle.dataset['msNode'] = String(i);
-      nodesLayer.appendChild(circle);
-      nodeEls.push(circle);
+      const group = makeSvgEl('g', { class: 'ms-play-node-group' });
+      group.dataset['msNode'] = String(i);
+      if (node.fixed) {
+        group.appendChild(makeSvgEl('circle', { class: 'ms-play-anchor-ring', r: '7.5' }));
+        group.appendChild(makeSvgEl('circle', { class: 'ms-play-anchor-core', r: '3' }));
+      } else {
+        group.appendChild(makeSvgEl('circle', { class: 'ms-play-node-halo', r: '10.5' }));
+        group.appendChild(makeSvgEl('circle', { class: 'ms-play-node', r: '5.6' }));
+      }
+      nodesLayer.appendChild(group);
+      nodeEls.push(group);
     }
     cachedOmegaMax = estimateMaxOmega(state, params);
   };
@@ -126,26 +151,26 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     if (state.exploded) {
       statusEl.textContent =
         params.integrator === 'forward'
-          ? 'Forward Euler 无条件失稳，系统能量指数发散导致网格爆炸。可重置后切换为 Symplectic 或 Backward Euler 对比。'
-          : `步长越过辛欧拉临界值（ω_max Δt ≈ ${ratio.toFixed(2)} > 2），最高频模态失稳爆炸。减小 Δt、降低 k 或切到 Backward Euler 即可恢复稳定。`;
+          ? 'Forward Euler 无条件失稳，能量指数放大导致爆炸。可重置后切换 Symplectic 或 Backward 对比。'
+          : `步长超过辛欧拉临界值（ω_max Δt ≈ ${ratio.toFixed(2)} > 2），最高频模态失稳。减小 Δt / k 或切换 Backward 即可稳定。`;
       return;
     }
     if (!running) {
       statusEl.textContent =
-        '点击「开始仿真」启动演化；拖动自由质点施加扰动，或点击空白处添加新质点（自动连接邻近弹簧）。';
+        '点击「运行」开始仿真；拖动自由质点施加扰动，点击空白处添加新质点并自动连边。';
       return;
     }
     if (params.integrator === 'forward') {
       statusEl.textContent =
-        'Forward Euler：单模态 |λ| = √(1 + ω²Δt²) > 1，相空间面积每步膨胀，很快会发散爆炸。';
+        'Forward Euler：单模态 |λ| = √(1 + ω²Δt²) > 1，相空间面积每步膨胀，很快向外发散。';
     } else if (params.integrator === 'symplectic') {
       statusEl.textContent =
         ratio >= 2
-          ? `Symplectic Euler：当前 ω_max Δt ≈ ${ratio.toFixed(2)} ≥ 2，最高频模态已越过稳定边界！`
-          : `Symplectic Euler：ω_max Δt ≈ ${ratio.toFixed(2)} < 2，严格保辛，机械能在初值附近有界振荡。`;
+          ? `Symplectic Euler：ω_max Δt ≈ ${ratio.toFixed(2)} ≥ 2，已越过条件稳定上限！`
+          : `Symplectic Euler：ω_max Δt ≈ ${ratio.toFixed(2)} < 2，保辛且机械能有界振荡。`;
     } else {
       statusEl.textContent =
-        'Backward Euler（线性化隐式步）：无条件稳定，可承受极大 Δt 与刚度 k，但数值阻尼会逐渐耗散摆动能量。';
+        'Backward Euler（线性化隐式步）：大步长与高刚度下依然稳定，但数值阻尼会逐渐耗散摆动。';
     }
   };
 
@@ -166,31 +191,33 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
 
     for (let i = 0; i < state.nodes.length; i++) {
       const node = state.nodes[i];
-      const circle = nodeEls[i];
-      if (!circle) continue;
-      circle.setAttribute('cx', node.x.toFixed(2));
-      circle.setAttribute('cy', node.y.toFixed(2));
-      circle.classList.toggle('is-dragging', i === dragNodeIdx);
+      const group = nodeEls[i];
+      if (!group) continue;
+      group.setAttribute('transform', `translate(${node.x.toFixed(2)} ${node.y.toFixed(2)})`);
+      group.classList.toggle('is-dragging', i === dragNodeIdx);
     }
 
     const ratio = cachedOmegaMax * params.dt;
+    const danger = ratio >= 2 && params.integrator !== 'backward';
     const energy = computeEnergy(state, params);
     statStep.textContent = String(state.step);
     statRatio.textContent = ratio.toFixed(2);
-    statRatio.classList.toggle('is-danger', ratio >= 2 && params.integrator !== 'backward');
+    statRatio.classList.toggle('is-danger', danger);
+    gaugeFill.style.width = `${Math.min(100, (ratio / 2) * 100).toFixed(1)}%`;
+    gaugeFill.classList.toggle('is-danger', danger);
     statEnergy.textContent = Number.isFinite(energy.total) ? `${energy.total.toFixed(1)} J` : '∞';
-    statCount.textContent = String(state.nodes.length);
 
     banner.hidden = !state.exploded;
     if (state.exploded) {
       bannerText.textContent =
         params.integrator === 'forward'
-          ? `Forward Euler 在第 ${state.step} 步发生数值爆炸`
-          : `Symplectic Euler 在第 ${state.step} 步失稳爆炸（ω_max Δt ≈ ${ratio.toFixed(2)}）`;
+          ? `Forward Euler 在第 ${state.step} 步发散爆炸`
+          : `Symplectic Euler 在第 ${state.step} 步失稳（ω_max Δt ≈ ${ratio.toFixed(2)}）`;
     }
 
     root.dataset['msIntegrator'] = params.integrator;
-    toggleBtn.textContent = running ? '暂停仿真' : '开始仿真';
+    toggleLabel.textContent = running ? '暂停' : '运行';
+    toggleIcon.setAttribute('d', running ? PAUSE_ICON : PLAY_ICON);
     updateStatusText();
   };
 
@@ -200,7 +227,8 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
       view.cancelAnimationFrame(rafId);
       rafId = 0;
     }
-    toggleBtn.textContent = '开始仿真';
+    toggleLabel.textContent = '运行';
+    toggleIcon.setAttribute('d', PLAY_ICON);
     updateStatusText();
   };
 
@@ -211,7 +239,6 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     lastFrameTs = ts;
     accumulator += elapsed;
 
-    // Advance up to 6 substeps per animation frame to match real-time dt smoothly
     let substeps = 0;
     const maxSubsteps = 6;
     while (accumulator >= params.dt && substeps < maxSubsteps && !state.exploded) {
@@ -219,15 +246,12 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
       accumulator -= params.dt;
       substeps += 1;
     }
-    // Always advance at least 1 step when dt > 16ms so large-dt experiments respond immediately
     if (substeps === 0 && accumulator >= 0.016 && !state.exploded) {
       stepSimulation(state, params);
       accumulator = 0;
     }
 
-    if (state.exploded) {
-      stopLoop();
-    }
+    if (state.exploded) stopLoop();
     render();
     if (running) {
       rafId = view.requestAnimationFrame(tick);
@@ -235,9 +259,7 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
   };
 
   const startLoop = () => {
-    if (state.exploded) {
-      resetSimulation();
-    }
+    if (state.exploded) resetSimulation();
     if (running) return;
     running = true;
     lastFrameTs = 0;
@@ -277,7 +299,6 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     return best;
   };
 
-  // Wire controls
   for (const btn of integratorBtns) {
     btn.addEventListener(
       'click',
@@ -288,11 +309,8 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
         for (const other of integratorBtns) {
           other.setAttribute('aria-pressed', String(other === btn));
         }
-        if (state.exploded) {
-          resetSimulation();
-        } else {
-          render();
-        }
+        if (state.exploded) resetSimulation();
+        else render();
       },
       { signal },
     );
@@ -361,7 +379,6 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     { signal },
   );
 
-  // Pointer interaction: drag free mass or click empty space to add a new mass
   svg.addEventListener(
     'pointerdown',
     (event) => {
@@ -416,7 +433,6 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
   svg.addEventListener('pointerup', releaseDrag, { signal });
   svg.addEventListener('pointercancel', releaseDrag, { signal });
 
-  // Pause automatically when hidden or scrolled out of viewport
   root.ownerDocument.addEventListener(
     'visibilitychange',
     () => {
@@ -438,8 +454,9 @@ function bindMassSpringPlayground(root: HTMLElement): () => void {
     observer.observe(root);
   }
 
-  // Reveal interactive controls and sync initial state
   controls.hidden = false;
+  presetsWrap.hidden = false;
+  footer.hidden = false;
   syncSliderProgress(dtInput);
   syncSliderProgress(kInput);
   rebuildDom();

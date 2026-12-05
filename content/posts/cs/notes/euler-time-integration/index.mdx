@@ -73,7 +73,18 @@ $$
 
 ## 相空间与 Symplectic Euler
 
-Forward Euler 与 Backward Euler 都把位置与速度的导数同步取在同一端点（全取 $t_n$ 或全取 $t_{n+1}$）。如果转而将两个方程分别取在相邻端点——先更新速度，再用新速度更新位置——就得到第三种一阶欧拉格式 **Symplectic Euler**。要看清这一微小改动背后的几何机制，需要从 Hamiltonian 视角考察 phase space 的结构。
+Forward Euler 与 Backward Euler 都把位置与速度的导数同步取在同一端点（全取 $t_n$ 或全取 $t_{n+1}$）。如果转而将两个方程分别取在相邻端点，先更新速度，再用新速度更新位置，就得到第三种一阶欧拉格式 **Symplectic Euler**。
+
+$$
+\begin{aligned}
+v_{n+1} &= v_n + \Delta t M^{-1}f(x_{n})\\
+x_{n+1} &= x_n + \Delta t v_{n+1} 
+\end{aligned}
+$$
+
+当然其实这个是不太严谨的写法，只有可分离系统才能这么写。后面我们会讲到。
+
+要看清这一微小改动背后的几何机制，需要从 Hamiltonian 视角考察 phase space 的结构。
 
 令广义坐标 $q = x \in \mathbb{R}^d$、广义动量 $p = Mv \in \mathbb{R}^d$，可分离力学系统的总能量为：
 
@@ -81,7 +92,18 @@ $$
 H(q, p) = T(p) + V(q) = \frac{1}{2}p^{\top}M^{-1}p + V(q)
 $$
 
-牛顿第二定律等价于 Hamilton 方程 $\dot{q} = \nabla_p H(q, p),\; \dot{p} = -\nabla_q H(q, p)$。记相空间状态 $z = \begin{bmatrix} q \\ p \end{bmatrix} \in \mathbb{R}^{2d}$，引入反对称分块矩阵 $\Omega = \begin{bmatrix} 0 & I \\ -I & 0 \end{bmatrix}$，连续动力学可写为 $\dot{z} = \Omega\nabla H(z)$。连续哈密顿流的本质几何不变量是它构成一个 **symplectic map**：记单步离散映射 $z_n \mapsto z_{n+1}$ 的 Jacobian 为 $J = \frac{\partial z_{n+1}}{\partial z_n}$，保持辛结构要求
+牛顿第二定律等价于 Hamilton 方程
+
+$$
+\begin{aligned}
+\dot{q} &= \frac{\partial H}{\partial p}(q, p)\\
+\dot{p} &= -\frac{\partial H}{\partial q}(q, p)
+\end{aligned}
+$$
+
+这个具体可以看我另一个 [讲经典力学的 blog](/blog/physics/theoretical-minimum/classical-mechanics)。
+
+记相空间状态 $z = \begin{bmatrix} q \\ p \end{bmatrix} \in \mathbb{R}^{2d}$，引入反对称分块矩阵 $\Omega = \begin{bmatrix} 0 & I \\ -I & 0 \end{bmatrix}$，连续动力学可写为 $\dot{z} = \Omega\nabla H(z)$。连续哈密顿流的本质几何不变量是它构成一个 **symplectic map**：记单步离散映射 $z_n \mapsto z_{n+1}$ 的 Jacobian 为 $J = \frac{\partial z_{n+1}}{\partial z_n}$，保持辛结构要求
 
 $$
 J^{\top}\Omega J = \Omega

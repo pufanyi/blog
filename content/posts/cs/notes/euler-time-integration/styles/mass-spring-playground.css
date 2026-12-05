@@ -1,120 +1,171 @@
-/* MassSpringPlayground */
+/* MassSpringPlayground: card chrome, header & footer controls */
 .ms-play {
-  margin: 1.5rem 0;
+  margin: 1.75rem 0;
+  --ms-accent: var(--accent-teal);
 }
 
-.ms-play-panel {
-  padding: 0.95rem 1rem 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
+.ms-play[data-ms-integrator="forward"] {
+  --ms-accent: var(--accent-rose);
+}
+
+.ms-play[data-ms-integrator="backward"] {
+  --ms-accent: var(--accent-blue);
+}
+
+.ms-play-card {
+  border: 1px solid color-mix(in oklab, var(--border-color) 70%, transparent);
+  border-radius: 12px;
   background: var(--paper-bg);
+  box-shadow: var(--shadow-raised);
+  overflow: hidden;
 }
 
-.ms-play-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 0.85rem;
-}
-
-.ms-play-row {
+.ms-play-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--border-color) 45%, transparent);
+  background: color-mix(in oklab, var(--surface-soft) 28%, var(--paper-bg));
 }
 
-.ms-play-group,
-.ms-play-actions,
-.ms-play-presets {
-  display: flex;
-  flex-wrap: wrap;
+.ms-play-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--surface-soft) 72%, var(--paper-bg));
+  gap: 2px;
+}
+
+.ms-play-seg {
+  display: inline-flex;
+  align-items: center;
   gap: 0.4rem;
-}
-
-.ms-play-tab,
-.ms-play-btn,
-.ms-play-chip {
-  padding: 0.35rem 0.68rem;
-  border: 1px solid var(--border-color);
+  padding: 0.3rem 0.68rem;
+  border: 0;
   border-radius: 6px;
-  background: var(--surface-soft);
-  color: var(--text-color);
+  background: transparent;
+  color: var(--text-secondary);
   font: inherit;
-  font-size: 0.83rem;
-  line-height: 1.3;
+  font-size: 0.81rem;
+  font-weight: 500;
+  line-height: 1.25;
   cursor: pointer;
 }
 
-.ms-play-tab:hover,
-.ms-play-btn:hover,
-.ms-play-chip:hover {
-  border-color: var(--text-secondary);
+.ms-play-seg:hover {
+  color: var(--text-color);
 }
 
-.ms-play-tab:focus-visible,
-.ms-play-btn:focus-visible,
-.ms-play-chip:focus-visible {
-  outline: 2px solid var(--accent-teal);
+.ms-play-seg[aria-pressed="true"] {
+  background: var(--paper-bg);
+  color: var(--text-color);
+  font-weight: 600;
+  box-shadow: var(--shadow-raised);
+}
+
+.ms-play-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  opacity: 0.55;
+}
+
+.ms-play-seg[aria-pressed="true"] .ms-play-dot {
+  opacity: 1;
+}
+
+.ms-play-dot-fe {
+  background: var(--accent-rose);
+}
+
+.ms-play-dot-se {
+  background: var(--accent-teal);
+}
+
+.ms-play-dot-be {
+  background: var(--accent-blue);
+}
+
+.ms-play-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.ms-play-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.78rem;
+  border: 1px solid color-mix(in oklab, var(--ms-accent) 48%, transparent);
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--ms-accent) 14%, var(--paper-bg));
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.81rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.ms-play-play:hover {
+  background: color-mix(in oklab, var(--ms-accent) 22%, var(--paper-bg));
+}
+
+.ms-play-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.9rem;
+  height: 1.85rem;
+  padding: 0 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ms-play-ghost:hover {
+  border-color: color-mix(in oklab, var(--border-color) 55%, transparent);
+  background: color-mix(in oklab, var(--surface-soft) 55%, var(--paper-bg));
+  color: var(--text-color);
+}
+
+.ms-play-seg:focus-visible,
+.ms-play-play:focus-visible,
+.ms-play-ghost:focus-visible,
+.ms-play-pill:focus-visible,
+.ms-play-banner-btn:focus-visible {
+  outline: 2px solid var(--ms-accent);
   outline-offset: 2px;
 }
 
-.ms-play-tab[data-ms-integrator-btn="forward"][aria-pressed="true"] {
-  border-color: var(--accent-rose);
-  background: color-mix(in oklab, var(--accent-rose) 16%, var(--paper-bg));
-  color: var(--accent-rose);
-  font-weight: 600;
-}
-
-.ms-play-tab[data-ms-integrator-btn="symplectic"][aria-pressed="true"] {
-  border-color: var(--accent-teal);
-  background: color-mix(in oklab, var(--accent-teal) 16%, var(--paper-bg));
-  color: var(--accent-teal);
-  font-weight: 600;
-}
-
-.ms-play-tab[data-ms-integrator-btn="backward"][aria-pressed="true"] {
-  border-color: var(--accent-blue);
-  background: color-mix(in oklab, var(--accent-blue) 16%, var(--paper-bg));
-  color: var(--accent-blue);
-  font-weight: 600;
-}
-
-.ms-play-chip[aria-pressed="true"] {
-  border-color: var(--text-secondary);
-  background: color-mix(in oklab, var(--text-secondary) 14%, var(--paper-bg));
-  font-weight: 600;
-}
-
-.ms-play-btn-primary {
-  border-color: var(--accent-teal);
-  background: color-mix(in oklab, var(--accent-teal) 16%, var(--paper-bg));
-  font-weight: 600;
+.ms-play-footer {
+  padding: 0.75rem 0.95rem 0.8rem;
+  border-top: 1px solid color-mix(in oklab, var(--border-color) 45%, transparent);
+  background: color-mix(in oklab, var(--surface-soft) 18%, var(--paper-bg));
 }
 
 .ms-play-sliders {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  align-items: end;
-  gap: 0.75rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem 1.5rem;
   color-scheme: light dark;
-  accent-color: var(--accent-teal);
-}
-
-.ms-play[data-ms-integrator="forward"] .ms-play-sliders {
-  accent-color: var(--accent-rose);
-}
-
-.ms-play[data-ms-integrator="backward"] .ms-play-sliders {
-  accent-color: var(--accent-blue);
+  accent-color: var(--ms-accent);
 }
 
 .ms-play-slider {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.83rem;
+  gap: 0.32rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
 }
 
@@ -122,13 +173,14 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.5rem;
 }
 
 .ms-play-slider output {
   color: var(--text-color);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .ms-play-slider input[type="range"] {
@@ -142,15 +194,15 @@
     -webkit-appearance: none;
     appearance: none;
     background: transparent;
-    height: 1.2rem;
+    height: 1.15rem;
   }
 
   .ms-play-slider input[type="range"]::-webkit-slider-runnable-track {
-    height: 6px;
+    height: 5px;
     border-radius: 999px;
     background: linear-gradient(
       to right,
-      var(--accent-teal) var(--progress, 40%),
+      var(--ms-accent) var(--progress, 40%),
       var(--border-color) var(--progress, 40%)
     );
   }
@@ -158,117 +210,19 @@
   .ms-play-slider input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     margin-top: -4px;
     border-radius: 50%;
-    background: var(--accent-teal);
+    background: var(--ms-accent);
   }
 }
 
-.ms-play-stage-wrap {
-  position: relative;
-}
-
-.ms-play-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  touch-action: none;
-  user-select: none;
-  cursor: crosshair;
-}
-
-.ms-play-bg {
-  fill: color-mix(in oklab, var(--surface-soft) 40%, var(--paper-bg));
-  stroke: color-mix(in oklab, var(--border-color) 65%, transparent);
-  stroke-width: 1.1;
-}
-
-.ms-play-spring {
-  stroke: color-mix(
-    in oklab,
-    var(--accent-rose) calc(var(--strain, 0) * 78%),
-    var(--text-secondary)
-  );
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.ms-play-node {
-  fill: var(--accent-teal);
-  stroke: var(--paper-bg);
-  stroke-width: 1.8;
-  cursor: grab;
-}
-
-.ms-play[data-ms-integrator="forward"] .ms-play-node:not(.ms-play-node-fixed) {
-  fill: var(--accent-rose);
-}
-
-.ms-play[data-ms-integrator="backward"] .ms-play-node:not(.ms-play-node-fixed) {
-  fill: var(--accent-blue);
-}
-
-.ms-play-node.is-dragging {
-  cursor: grabbing;
-  stroke: var(--text-color);
-  stroke-width: 2.2;
-}
-
-.ms-play-node-fixed {
-  fill: var(--text-color);
-  stroke: var(--paper-bg);
-  stroke-width: 1.8;
-  cursor: default;
-}
-
-.ms-play-banner {
-  position: absolute;
-  inset: 0.75rem 0.75rem auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 0.8rem;
-  border: 1px solid var(--accent-rose);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--accent-rose) 14%, var(--paper-bg));
-  color: var(--text-color);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.ms-play-telemetry {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.25rem;
-  margin-top: 0.7rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid color-mix(in oklab, var(--border-color) 65%, transparent);
+.ms-play-status {
+  margin: 0.6rem 0 0;
   color: var(--text-secondary);
-  font-size: 0.83rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.ms-play-telemetry strong {
-  color: var(--text-color);
-}
-
-.ms-play-telemetry strong.is-danger {
-  color: var(--accent-rose);
-}
-
-.ms-play-limit {
-  font-size: 0.78rem;
-}
-
-.ms-play-hint {
-  margin: 0.5rem 0 0;
-  color: var(--text-secondary);
-  font-size: 0.83rem;
-  line-height: 1.55;
+  font-size: 0.79rem;
+  line-height: 1.5;
 }
 
 .ms-play figcaption {
