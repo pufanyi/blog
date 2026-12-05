@@ -26,7 +26,7 @@ $$
 x(t_n + \Delta t) = x(t_n) + \Delta t\,\dot{x}(t_n) + O(\Delta t^2)
 $$
 
-无论右端导数取在区间左端点 $t_n$、右端点 $t_{n+1}$，还是将位置与速度的导数分别取在两个端点上，单步引入的 local truncation error 都是 $O(\Delta t^2)$；在有限时长 $T$ 内累积 $T/\Delta t$ 步后，global error 均为 $O(\Delta t)$。因此，所有欧拉型离散格式在收敛阶数上同属**一阶精度**，真正拉开它们定性差距的不是局部泰勒阶数，而是稳定性与几何结构。
+无论右端导数取在区间左端点 $t_n$、右端点 $t_{n+1}$，还是将位置与速度的导数分别取在两个端点上，单步引入的 local truncation error 都是 $O(\Delta t^2)$；在有限时长 $T$ 内累积 $\frac{T}{\Delta t}$ 步后，global error 均为 $O(\Delta t)$。因此，所有欧拉型离散格式在收敛阶数上同属**一阶精度**，真正拉开它们定性差距的不是局部泰勒阶数，而是稳定性与几何结构。
 
 最自然的两种对称端点选择分别对应显式与隐式欧拉法。若将右端导数全部取在已知时刻 $t_n$，得到 **Forward Euler**：
 
@@ -49,6 +49,26 @@ v_{n+1} &= v_{n} + \Delta t\,M^{-1}f(x_{n+1})
 $$
 
 由于未知的 $x_{n+1}$ 同时耦合在非线性力 $f(x_{n+1})$ 内部，它是 implicit 的，每一步都必须联立求解方程组。
+
+我们联立两个方程可以得到
+
+$$
+v_{n+1} = v_n + \Delta t M^{-1} f(x_n + \Delta t v_{n+1})
+$$
+
+使用牛顿迭代法近似
+
+$$
+f(x_n+\Delta t v_{n+1})\approx f(x_n) + \frac{\partial f}{\partial x}(x_t)\Delta tv_{t+1}
+$$
+
+可以有
+
+$$
+\left[I - \Delta t^2M^{-1}\frac{\partial f}{\partial x}(x_t)\right]v_{t+1} = v_t + \Delta t M^{-1}f(x_t)
+$$
+
+胡渊鸣的 [GAMES 201](https://yuanming.taichi.graphics/teaching/2020-games201/) 是直接做一次线性近似的，[Physics-Based Simulation](https://phys-sim-book.github.io/) 书里是用了牛顿迭代法。而实际上因为开销问题，我们确实只需要做一次线性近似，或者使用其他数值方法。
 
 ## 谱稳定性与数值阻尼
 
