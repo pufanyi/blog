@@ -114,6 +114,7 @@ $$
 矩阵等式 $J^{\top}\Omega J = \Omega$ 看起来抽象，但在几何与动力学上对应着三条非常具体的结构保证：
 
 1. **共轭相平面上的投影有向面积之和守恒（强于体积守恒）**
+
    在相空间 $\mathbb{R}^{2d}$ 中任取两个无穷小切向量 $u = \begin{bmatrix} \delta q^{(1)} \\ \delta p^{(1)} \end{bmatrix}$ 与 $v = \begin{bmatrix} \delta q^{(2)} \\ \delta p^{(2)} \end{bmatrix}$，它们张成的无穷小平行四边形在 $d$ 个共轭平面 $(q_k, p_k)$ 上的投影有向面积之和，恰好由反对称双线性型（symplectic 2-form）给出：
 
    $$
@@ -127,11 +128,13 @@ $$
 <SymplecticGuaranteesFigure />
 
 2. **特征值按 $(\lambda, 1/\lambda)$ 倒数成对，排除伪吸引子与全局发散**
+
    利用 $\Omega^{-1} = -\Omega$，将 $J^{\top}\Omega J = \Omega$ 改写为 $J^{-1} = -\Omega J^{\top}\Omega$，可知 $J$ 与 $J^{-\top}$ 相似，因而 $J$ 与 $J^{-1}$ 具有完全相同的特征值谱：若 $\lambda$ 是 $J$ 的特征值，则 $1/\lambda$ 也必是特征值（对实矩阵，离单位圆与实轴的特征值必须成四元组 $(\lambda, \bar{\lambda}, 1/\lambda, 1/\bar{\lambda})$ 出现）。
 
    这一谱对称性带来极强的动力学约束：保辛格式**不可能**像 Backward Euler 那样把所有特征值都压入单位圆内部（$|\lambda| < 1$，凭空制造数值阻尼与伪吸引子），也**不可能**像 Forward Euler 那样把所有振荡模态都推到单位圆外部（$|\lambda| > 1$，无条件爆炸）。只要一对共轭特征值落在单位圆上（$|\lambda| = 1$，满足 $\bar{\lambda} = 1/\lambda$），小步长扰动就无法将它们推离单位圆，除非它们沿单位圆移动并在实轴 $\lambda = \pm 1$ 处碰撞分岔——这正是后文条件稳定边界 $\omega_{\max}\Delta t = 2$ 的根源。
 
 3. **离散轨迹对应微扰哈密顿系统的精确流，无长期能量漂移**
+
    虽然保辛并不保证原始能量 $H(q_n, p_n)$ 在每一步都精确不变，但 backward error analysis 证明：保辛映射生成的离散轨迹在极长时间尺度上紧贴某个微扰 **Shadow Hamiltonian** $\tilde{H}(q, p) = H(q, p) + O(\Delta t)$ 的精确哈密顿流。只要步长处于稳定域内，系统的真实能量只会在初值附近做 $O(\Delta t)$ 的有界振荡，而不会出现单调增长或单调衰减的长期漂移（后文 Shadow Hamiltonian 一节将给出精确表达式）。
 
 ### 从一维面积守恒看错切思想
