@@ -105,7 +105,7 @@ Symplectic Euler 将单步更新拆为两次交替的坐标轴向移动（对应
 
 在一维谐振子中，$\Delta t < \frac{2}{\omega}$ 看似容易满足；但在包含成千上万个自由度的网格系统（如布料、肌肉或刚性弹性体）中，这一条件会成为主要瓶颈。
 
-任意线性化后的多自由度弹性系统 $M\ddot{u} + Ku = 0$，均可通过广义特征值分解 $K\phi_i = \omega_i^2 M\phi_i$ 解耦为一组独立的谐振子（**normal modes**），其固有频率为 $0 < \omega_1 \le \omega_2 \le \dots \le \omega_{\max}$。低频模态 $\omega_1$ 对应物体的整体平动或弯曲，而最高频 $\omega_{\max}$ 由网格中**刚度最大**或**边长最短**的局部单元决定（量级满足 $\omega_{\max} \propto \sqrt{k/m}$）。
+任意线性化后的多自由度弹性系统 $M\ddot{u} + Ku = 0$，均可通过广义特征值分解 $K\phi_i = \omega_i^2 M\phi_i$ 解耦为一组独立的谐振子（**normal modes**），其固有频率为 $0 < \omega_1 \le \omega_2 \le \dots \le \omega_{\max}$。低频模态 $\omega_1$ 对应物体的整体平动或弯曲，而最高频 $\omega_{\max}$ 由网格中**刚度最大**或**边长最短**的局部单元决定（量级满足 $\omega_{\max} \propto \sqrt{\frac{k}{m}}$）。
 
 Symplectic Euler 要保持全局稳定，必须使所有模态同时落在稳定域内，即：
 
@@ -113,7 +113,7 @@ $$
 \Delta t < \frac{2}{\omega_{\max}}
 $$
 
-这意味着整个系统的时间步长受限于局部最硬、最细的单元。一旦提高材料刚度或加密网格，$\omega_{\max}$ 迅速增大，稳定步长可能被压缩至毫秒乃至微秒级——为了推进渲染的一帧（$1/60$ 秒），显式方法不得不切分为成百上千个 substep。
+这意味着整个系统的时间步长受限于局部最硬、最细的单元。一旦提高材料刚度或加密网格，$\omega_{\max}$ 迅速增大，稳定步长可能被压缩至毫秒乃至微秒级——为了推进渲染的一帧（$\frac{1}{60}$ 秒），显式方法不得不切分为成百上千个 substep。
 
 相比之下，Backward Euler 对所有模态均无条件稳定：即使 $\omega_{\max}\Delta t \gg 1$，仍可直接按较大步长推进，并同时衰减视觉上无关的高频刚性振荡。尽管每步需要求解线性系统且引入 numerical damping，但在大多数刚性工程仿真中，摆脱步长上限的收益远大于单步计算成本的增加。
 
@@ -139,7 +139,7 @@ $$
 
 ### Incremental Potential 与优化视角
 
-将 $v_{n+1} = (x_{n+1} - x_n) / \Delta t$ 代回速度更新式，并定义**惯性预测位置** $\tilde{x}_n = x_n + \Delta t\,v_n$（无外力作用时物体沿当前速度到达的位置），Backward Euler 方程可改写为：
+将 $v_{n+1} = \frac{x_{n+1} - x_n}{\Delta t}$ 代回速度更新式，并定义**惯性预测位置** $\tilde{x}_n = x_n + \Delta t\,v_n$（无外力作用时物体沿当前速度到达的位置），Backward Euler 方程可改写为：
 
 $$
 M(x_{n+1} - \tilde{x}_n) + \Delta t^2 \nabla V(x_{n+1}) = 0
