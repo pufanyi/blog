@@ -127,9 +127,9 @@ $$
 
 <SymplecticGuaranteesFigure />
 
-2. **特征值按 $(\lambda, 1/\lambda)$ 倒数成对，排除伪吸引子与全局发散**
+2. **特征值按 $\left(\lambda, \frac{1}{\lambda}\right)$ 倒数成对，排除伪吸引子与全局发散**
 
-   利用 $\Omega^{-1} = -\Omega$，将 $J^{\top}\Omega J = \Omega$ 改写为 $J^{-1} = -\Omega J^{\top}\Omega$，可知 $J$ 与 $J^{-\top}$ 相似，因而 $J$ 与 $J^{-1}$ 具有完全相同的特征值谱：若 $\lambda$ 是 $J$ 的特征值，则 $1/\lambda$ 也必是特征值（对实矩阵，离单位圆与实轴的特征值必须成四元组 $(\lambda, \bar{\lambda}, 1/\lambda, 1/\bar{\lambda})$ 出现）。
+   利用 $\Omega^{-1} = -\Omega$，将 $J^{\top}\Omega J = \Omega$ 改写为 $J^{-1} = -\Omega J^{\top}\Omega$，可知 $J$ 与 $J^{-\top}$ 相似，因而 $J$ 与 $J^{-1}$ 具有完全相同的特征值谱：若 $\lambda$ 是 $J$ 的特征值，则 $1/\lambda$ 也必是特征值（对实矩阵，离单位圆与实轴的特征值必须成四元组 $\left(\lambda, \bar{\lambda}, \frac{1}{\lambda}, \frac{1}{\bar{\lambda}}\right)$ 出现）。
 
    这一谱对称性带来极强的动力学约束：保辛格式**不可能**像 Backward Euler 那样把所有特征值都压入单位圆内部（$|\lambda| < 1$，凭空制造数值阻尼与伪吸引子），也**不可能**像 Forward Euler 那样把所有振荡模态都推到单位圆外部（$|\lambda| > 1$，无条件爆炸）。只要一对共轭特征值落在单位圆上（$|\lambda| = 1$，满足 $\bar{\lambda} = 1/\lambda$），小步长扰动就无法将它们推离单位圆，除非它们沿单位圆移动并在实轴 $\lambda = \pm 1$ 处碰撞分岔——这正是后文条件稳定边界 $\omega_{\max}\Delta t = 2$ 的根源。
 
