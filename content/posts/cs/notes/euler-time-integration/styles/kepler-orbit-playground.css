@@ -1,0 +1,305 @@
+/* KeplerOrbitPlayground: card chrome, header toggles, energy strip & footer */
+.kp-play {
+  margin: 1.75rem 0;
+  --kp-accent: var(--accent-teal);
+}
+
+.kp-play [hidden],
+.kp-play .is-hidden {
+  display: none;
+}
+
+.kp-play-card {
+  border: 1px solid color-mix(in oklab, var(--border-color) 70%, transparent);
+  border-radius: 12px;
+  background: var(--paper-bg);
+  box-shadow: var(--shadow-raised);
+  overflow: hidden;
+}
+
+.kp-play-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--border-color) 45%, transparent);
+  background: color-mix(in oklab, var(--surface-soft) 28%, var(--paper-bg));
+}
+
+.kp-play-toggles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--surface-soft) 72%, var(--paper-bg));
+  gap: 2px;
+}
+
+.kp-play-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.28rem 0.62rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.kp-play-toggle:hover {
+  color: var(--text-color);
+}
+
+.kp-play-toggle[aria-pressed="true"] {
+  background: var(--paper-bg);
+  color: var(--text-color);
+  font-weight: 600;
+  box-shadow: var(--shadow-raised);
+}
+
+.kp-play-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+
+.kp-play-toggle[aria-pressed="true"] .kp-play-dot,
+.kp-play-delta .kp-play-dot {
+  opacity: 1;
+}
+
+.kp-play-dot-forward {
+  background: var(--accent-rose);
+}
+
+.kp-play-dot-symplectic {
+  background: var(--accent-teal);
+}
+
+.kp-play-dot-backward {
+  background: var(--accent-blue);
+}
+
+.kp-play-dot-verlet {
+  background: var(--accent-lavender);
+}
+
+.kp-play-pills {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface-soft) 68%, var(--paper-bg));
+  gap: 2px;
+}
+
+.kp-play-pill {
+  padding: 0.24rem 0.62rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.77rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.kp-play-pill:hover {
+  color: var(--text-color);
+}
+
+.kp-play-pill[aria-pressed="true"] {
+  background: var(--paper-bg);
+  color: var(--text-color);
+  font-weight: 600;
+  box-shadow: var(--shadow-raised);
+}
+
+.kp-play-toggle:focus-visible,
+.kp-play-pill:focus-visible,
+.kp-play-primary:focus-visible,
+.kp-play-secondary:focus-visible,
+.kp-play-step:focus-visible {
+  outline: 2px solid var(--kp-accent);
+  outline-offset: 2px;
+}
+
+/* Linked energy evolution strip */
+.kp-play-energy-wrap {
+  padding: 0.55rem 0.9rem 0.35rem;
+  border-top: 1px solid color-mix(in oklab, var(--border-color) 42%, transparent);
+  background: color-mix(in oklab, var(--surface-soft) 12%, var(--paper-bg));
+}
+
+.kp-play-energy-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.kp-play-energy-title {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.kp-play-energy-readout {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.kp-play-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.kp-play-energy-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.kp-play-energy-axis {
+  stroke: color-mix(in oklab, var(--border-color) 58%, transparent);
+  stroke-width: 1;
+}
+
+.kp-play-energy-ref {
+  stroke: color-mix(in oklab, var(--text-secondary) 52%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.kp-play-energy-tick {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.kp-play-epath {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kp-play-epath-forward {
+  stroke: var(--accent-rose);
+}
+
+.kp-play-epath-symplectic {
+  stroke: var(--accent-teal);
+}
+
+.kp-play-epath-backward {
+  stroke: var(--accent-blue);
+}
+
+.kp-play-epath-verlet {
+  stroke: var(--accent-lavender);
+}
+
+/* Footer sliders & status */
+.kp-play-footer {
+  padding: 0.75rem 0.95rem 0.8rem;
+  border-top: 1px solid color-mix(in oklab, var(--border-color) 45%, transparent);
+  background: color-mix(in oklab, var(--surface-soft) 18%, var(--paper-bg));
+}
+
+.kp-play-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem 1.5rem;
+  color-scheme: light dark;
+  accent-color: var(--kp-accent);
+}
+
+.kp-play-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.kp-play-slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.kp-play-slider output {
+  color: var(--text-color);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kp-play-slider input[type="range"] {
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+@supports not (accent-color: auto) {
+  .kp-play-slider input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    height: 1.15rem;
+  }
+
+  .kp-play-slider input[type="range"]::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--kp-accent) var(--progress, 40%),
+      var(--border-color) var(--progress, 40%)
+    );
+  }
+
+  .kp-play-slider input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: var(--kp-accent);
+  }
+}
+
+.kp-play-status {
+  margin: 0.6rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.79rem;
+  line-height: 1.5;
+}
+
+.kp-play figcaption {
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}

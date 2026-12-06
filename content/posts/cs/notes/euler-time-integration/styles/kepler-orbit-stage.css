@@ -1,0 +1,250 @@
+/* KeplerOrbitPlayground: orbital SVG stage, HUD & action dock */
+.kp-play-stage-wrap {
+  position: relative;
+}
+
+.kp-play-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.kp-play-bg {
+  fill: color-mix(in oklab, var(--surface-soft) 22%, var(--paper-bg));
+}
+
+.kp-play-grid-dot {
+  fill: color-mix(in oklab, var(--text-secondary) 22%, transparent);
+}
+
+.kp-play-ring {
+  fill: none;
+  stroke: color-mix(in oklab, var(--border-color) 32%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+}
+
+.kp-play-ref-ellipse {
+  fill: none;
+  stroke: color-mix(in oklab, var(--text-secondary) 48%, transparent);
+  stroke-width: 1.15;
+  stroke-dasharray: 4 4;
+}
+
+.kp-play-star-halo {
+  fill: color-mix(in oklab, var(--accent-ochre) 20%, transparent);
+}
+
+.kp-play-star-core {
+  fill: var(--accent-ochre);
+  stroke: var(--paper-bg);
+  stroke-width: 1.8;
+}
+
+.kp-play-trail {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.88;
+}
+
+.kp-play-trail-forward {
+  stroke: var(--accent-rose);
+}
+
+.kp-play-trail-symplectic {
+  stroke: var(--accent-teal);
+}
+
+.kp-play-trail-backward {
+  stroke: var(--accent-blue);
+}
+
+.kp-play-trail-verlet {
+  stroke: var(--accent-lavender);
+}
+
+.kp-play-body-halo {
+  opacity: 0.2;
+}
+
+.kp-play-body {
+  stroke: var(--paper-bg);
+  stroke-width: 1.6;
+}
+
+.kp-play-body-forward .kp-play-body,
+.kp-play-body-forward .kp-play-body-halo {
+  fill: var(--accent-rose);
+}
+
+.kp-play-body-symplectic .kp-play-body,
+.kp-play-body-symplectic .kp-play-body-halo {
+  fill: var(--accent-teal);
+}
+
+.kp-play-body-backward .kp-play-body,
+.kp-play-body-backward .kp-play-body-halo {
+  fill: var(--accent-blue);
+}
+
+.kp-play-body-verlet .kp-play-body,
+.kp-play-body-verlet .kp-play-body-halo {
+  fill: var(--accent-lavender);
+}
+
+.kp-play-vel-line {
+  stroke: var(--text-color);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+}
+
+.kp-play-vel-handle {
+  fill: var(--paper-bg);
+  stroke: var(--text-color);
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.kp-play-vel-handle.is-dragging {
+  fill: var(--kp-accent);
+  cursor: grabbing;
+}
+
+.kp-play-hud {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.75rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid color-mix(in oklab, var(--border-color) 48%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--paper-bg) 86%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.kp-play-hud-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.kp-play-hud-label {
+  color: var(--text-secondary);
+}
+
+.kp-play-hud-val {
+  color: var(--text-color);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.kp-play-hud-sep {
+  width: 1px;
+  height: 0.75rem;
+  background: color-mix(in oklab, var(--border-color) 55%, transparent);
+}
+
+.kp-play-bottom-overlay {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.kp-play-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem;
+  border: 1px solid color-mix(in oklab, var(--border-color) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--paper-bg) 90%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-float);
+}
+
+.kp-play-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--kp-accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.kp-play-primary:hover {
+  filter: brightness(1.06);
+}
+
+.kp-play-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--border-color) 65%, transparent);
+  border-radius: 999px;
+  background: var(--paper-bg);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.kp-play-secondary:hover {
+  border-color: var(--text-secondary);
+  background: color-mix(in oklab, var(--surface-soft) 55%, var(--paper-bg));
+}
+
+.kp-play-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.kp-play-step:hover {
+  background: color-mix(in oklab, var(--surface-soft) 65%, var(--paper-bg));
+  color: var(--text-color);
+}
+
+@media (max-width: 560px) {
+  .kp-play-hud {
+    position: static;
+    display: flex;
+    justify-content: center;
+    border: 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--border-color) 40%, transparent);
+    border-radius: 0;
+    background: color-mix(in oklab, var(--surface-soft) 24%, var(--paper-bg));
+  }
+}
