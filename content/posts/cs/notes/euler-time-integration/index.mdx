@@ -210,7 +210,7 @@ $$
 
 3. **存在 Shadow Hamiltonian，长期能量有界无漂移**
 
-   从 **backward error analysis** 的视角看，任意单步数值格式都可以反过来视为某个修正连续微分方程 $\dot{z} = \tilde{f}(z) = f(z) + O(\Delta t)$ 的精确离散采样。对于 Forward Euler 或 Backward Euler 这类非保辛格式，修正向量场 $\tilde{f}(z)$ 不再是哈密顿系统，多出的 $O(\Delta t)$ 项会引入虚假的负阻尼或正阻尼，导致能量随时间单调漂移。而保辛格式每一步都满足 $J^{\top}\Omega J = \Omega$，这迫使它所对应的修正连续流**依然是哈密顿流**，即存在一个与原能量相差 $O(\Delta t)$ 的修正哈密顿量（**Shadow Hamiltonian**）$\tilde{H}(q, p) = H(q, p) + O(\Delta t)$，使离散轨迹落在 $\tilde{H}$ 的等能面上。既然数值解守恒 $\tilde{H}$，真实能量 $H = \tilde{H} + O(\Delta t)$ 便只会在初值附近做 $O(\Delta t)$ 幅度的有界振荡，而不会发生长期累积漂移。
+   从 **backward error analysis** 的视角看，任意单步数值格式都可以反过来视为某个修正连续微分方程 $\dot{z} = \tilde{f}(z) = f(z) + O(\Delta t)$ 的精确离散采样。对于 Forward Euler 或 Backward Euler 这类非保辛格式，修正向量场 $\tilde{f}(z)$ 不再是哈密顿系统，多出的 $O(\Delta t)$ 项会引入虚假的负阻尼或正阻尼，导致能量随时间单调漂移。而保辛格式每一步都满足 $J^{\top}\Omega J = \Omega$，这迫使它所对应的修正连续流**依然是哈密顿流**，即存在一个与原能量相差 $O(\Delta t)$ 的修正哈密顿量（**Shadow Hamiltonian**）$\tilde{H}(q, p) = H(q, p) + O(\Delta t)$，使离散轨迹落在 $\tilde{H}$ 的等能面上（详细证明见本节末尾）。既然数值解守恒 $\tilde{H}$，真实能量 $H = \tilde{H} + O(\Delta t)$ 便只会在初值附近做 $O(\Delta t)$ 幅度的有界振荡，而不会发生长期累积漂移。
 
    回到前面的一维谐振子相空间图，Symplectic Euler 的离散状态点严格落在一条**略微倾斜的闭合椭圆**上，其精确方程为：
 
@@ -219,6 +219,8 @@ $$
    $$
 
    这就是一维谐振子的精确影子能量，仅比真实能量多出一个 $O(\Delta t)$ 的交叉项。只要 $\Delta t < \frac{2}{\omega}$，该等值线为封闭椭圆，离散点始终被约束在椭圆上，真实能量只在初值附近做 $O(\Delta t)$ 幅度的有界振荡而不发生长期漂移；一旦 $\Delta t > \frac{2}{\omega}$，二次型失去正定性，等值线变为开口双曲线，轨迹沿双曲线发散，这与前文的谱稳定性判据完全一致。
+
+   具体证明和 Carbon 大人对峙了一段时间之后决定不深究了。有兴趣的可以直接跟 Carbon 大人对峙。
 
 ### 交替错切与 Semi-Implicit 形式
 
