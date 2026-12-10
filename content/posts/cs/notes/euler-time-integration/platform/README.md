@@ -7,6 +7,15 @@ This directory holds static-image adaptations of [index.mdx](../index.mdx) for e
 ```text
 platform/
 ├── README.md                  # This guide
+├── scripts/                   # Reproducible figure & Xiaohongshu slide generators (TypeScript + MathJax SVG + rsvg-convert)
+│   ├── palette.mts
+│   ├── mathjax-svg.mts
+│   ├── figure-diagrams.mts
+│   ├── figure-experiments.mts
+│   ├── generate-figures.mts
+│   ├── xhs-slides-core.mts
+│   ├── xhs-slides-experiments.mts
+│   └── generate-xhs-slides.mts
 ├── figures/                   # 4 standalone high-res static PNG figures rendered from the article's real models
 │   ├── 01-phase-space.png
 │   ├── 02-symplectic-guarantees.png
@@ -24,6 +33,15 @@ platform/
         ├── 05-kepler-experiment.png
         ├── 06-mass-spring-experiment.png
         └── 07-summary-table.png
+```
+
+## Regenerating images
+
+Requires `rsvg-convert` (`librsvg2-bin`) and `Noto Sans CJK SC` installed on the host:
+
+```bash
+pnpm exec tsx content/posts/cs/notes/euler-time-integration/platform/scripts/generate-figures.mts
+pnpm exec tsx content/posts/cs/notes/euler-time-integration/platform/scripts/generate-xhs-slides.mts
 ```
 
 ## Quick publishing checklist
