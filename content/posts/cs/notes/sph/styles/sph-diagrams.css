@@ -1,0 +1,316 @@
+/* Static SVG figures for SPH post: SphKernelSmoothingFigure & SphSpatialHashingFigure */
+.sph-fig {
+  margin: 1.5rem 0;
+}
+
+.sph-fig-panel {
+  padding: 0.9rem 1rem 0.95rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--paper-bg);
+}
+
+.sph-fig-scroll {
+  overflow-x: auto;
+}
+
+.sph-fig-stage {
+  position: relative;
+  width: 100%;
+  min-width: 620px;
+}
+
+.sph-fig-stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+  fill: var(--text-color);
+}
+
+.sph-fig-heading {
+  fill: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.012em;
+}
+
+.sph-fig-box {
+  fill: color-mix(in oklab, var(--surface-soft) 34%, var(--paper-bg));
+  stroke: color-mix(in oklab, var(--border-color) 58%, transparent);
+  stroke-width: 1.1;
+}
+
+.sph-fig-inner-ring {
+  fill: none;
+  stroke: color-mix(in oklab, var(--accent-teal) 36%, transparent);
+  stroke-width: 1.1;
+  stroke-dasharray: 2.5 3;
+}
+
+.sph-fig-support-ring {
+  fill: none;
+  stroke: var(--accent-teal);
+  stroke-width: 1.55;
+  stroke-dasharray: 5.5 3.5;
+}
+
+.sph-fig-radius-guide {
+  stroke: color-mix(in oklab, var(--text-secondary) 72%, transparent);
+  stroke-width: 1.25;
+}
+
+.sph-fig-pair-line {
+  stroke: color-mix(in oklab, var(--accent-teal) 36%, transparent);
+  stroke-width: 1.15;
+}
+
+.sph-fig-pair-featured {
+  stroke: color-mix(in oklab, var(--accent-teal) 68%, transparent);
+  stroke-width: 1.5;
+}
+
+.sph-fig-repulse-vec {
+  stroke: var(--accent-rose);
+  stroke-width: 2.15;
+  stroke-linecap: round;
+}
+
+.sph-fig-axis {
+  stroke: color-mix(in oklab, var(--text-secondary) 65%, transparent);
+  stroke-width: 1.2;
+}
+
+.sph-fig-grid-guide {
+  stroke: color-mix(in oklab, var(--border-color) 52%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.sph-fig-sample-drop {
+  stroke: color-mix(in oklab, var(--accent-ochre) 62%, transparent);
+  stroke-width: 1.15;
+  stroke-dasharray: 2.5 2.5;
+}
+
+.sph-fig-axis-head {
+  fill: color-mix(in oklab, var(--text-secondary) 80%, transparent);
+}
+
+.sph-fig-teal-head {
+  fill: var(--accent-teal);
+}
+
+.sph-fig-rose-head {
+  fill: var(--accent-rose);
+}
+
+.sph-fig-dot-halo {
+  fill: color-mix(in oklab, var(--accent-teal) 18%, transparent);
+}
+
+.sph-fig-dot-inside {
+  fill: var(--accent-teal);
+  stroke: var(--paper-bg);
+  stroke-width: 1.3;
+}
+
+.sph-fig-dot-featured {
+  fill: var(--accent-teal);
+  stroke: var(--text-color);
+  stroke-width: 1.45;
+}
+
+.sph-fig-dot-outside {
+  fill: var(--paper-bg);
+  stroke: color-mix(in oklab, var(--text-secondary) 64%, transparent);
+  stroke-width: 1.4;
+}
+
+.sph-fig-dot-center {
+  fill: var(--text-color);
+  stroke: var(--paper-bg);
+  stroke-width: 1.7;
+}
+
+.sph-fig-w-area {
+  fill: color-mix(in oklab, var(--accent-teal) 14%, transparent);
+}
+
+.sph-fig-w-curve {
+  fill: none;
+  stroke: var(--accent-teal);
+  stroke-width: 2.05;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sph-fig-dw-curve {
+  fill: none;
+  stroke: var(--accent-rose);
+  stroke-width: 1.9;
+  stroke-dasharray: 6 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sph-fig-w-pt {
+  fill: var(--accent-teal);
+  stroke: var(--paper-bg);
+  stroke-width: 1.4;
+}
+
+.sph-fig-dw-pt {
+  fill: var(--paper-bg);
+  stroke: var(--accent-rose);
+  stroke-width: 1.65;
+}
+
+.sph-fig-legend {
+  fill: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+/* Spatial Hashing specific elements */
+.sph-hash-stencil {
+  fill: color-mix(in oklab, var(--accent-ochre) 14%, var(--paper-bg));
+}
+
+.sph-hash-home-cell {
+  fill: color-mix(in oklab, var(--accent-teal) 16%, var(--paper-bg));
+}
+
+.sph-hash-grid-line {
+  stroke: color-mix(in oklab, var(--border-color) 55%, transparent);
+  stroke-width: 1;
+}
+
+.sph-hash-stencil-frame {
+  fill: none;
+  stroke: var(--accent-ochre);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 3;
+}
+
+.sph-hash-dot-rejected {
+  fill: var(--paper-bg);
+  stroke: var(--accent-ochre);
+  stroke-width: 1.7;
+}
+
+.sph-hash-subhead {
+  fill: var(--text-secondary);
+  font-size: 11.25px;
+  font-weight: 600;
+}
+
+.sph-hash-row {
+  fill: color-mix(in oklab, var(--paper-bg) 72%, var(--surface-soft));
+  stroke: color-mix(in oklab, var(--border-color) 52%, transparent);
+  stroke-width: 1;
+}
+
+.sph-hash-row-active {
+  fill: color-mix(in oklab, var(--accent-ochre) 16%, var(--paper-bg));
+  stroke: color-mix(in oklab, var(--accent-ochre) 68%, transparent);
+}
+
+.sph-hash-mono {
+  fill: var(--text-color);
+  font-family: var(--font-mono);
+  font-size: 10.4px;
+  font-weight: 600;
+}
+
+.sph-hash-mono-muted {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.2px;
+}
+
+.sph-hash-tag-active {
+  fill: var(--accent-ochre);
+  font-family: var(--font-mono);
+  font-size: 9.8px;
+  font-weight: 700;
+}
+
+.sph-hash-tag-idle {
+  fill: color-mix(in oklab, var(--text-secondary) 65%, transparent);
+  font-family: var(--font-mono);
+  font-size: 9.6px;
+}
+
+.sph-hash-slot {
+  stroke-width: 1;
+}
+
+.sph-hash-slot-query {
+  fill: var(--text-color);
+  stroke: var(--paper-bg);
+}
+
+.sph-hash-slot-nbr {
+  fill: var(--accent-teal);
+  stroke: color-mix(in oklab, var(--accent-teal) 80%, var(--paper-bg));
+}
+
+.sph-hash-slot-rej {
+  fill: color-mix(in oklab, var(--accent-ochre) 28%, var(--paper-bg));
+  stroke: var(--accent-ochre);
+}
+
+.sph-hash-slot-pruned {
+  fill: color-mix(in oklab, var(--surface-soft) 70%, var(--paper-bg));
+  stroke: color-mix(in oklab, var(--border-color) 65%, transparent);
+}
+
+/* MathJax overlays */
+.sph-fig-tex {
+  position: absolute;
+  left: var(--sph-fig-x);
+  top: var(--sph-fig-y);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 0.88rem;
+}
+
+.sph-fig-tex mjx-container {
+  margin: 0;
+}
+
+.sph-fig-tex-center {
+  transform: translate(-50%, -50%);
+}
+
+.sph-fig-tex-start {
+  transform: translate(0, -50%);
+}
+
+.sph-fig-tex-end {
+  transform: translate(-100%, -50%);
+}
+
+.sph-fig-math-strong {
+  color: var(--text-color);
+}
+
+.sph-fig-math-teal {
+  color: var(--accent-teal);
+}
+
+.sph-fig-math-rose {
+  color: var(--accent-rose);
+}
+
+.sph-fig-math-muted {
+  color: var(--text-secondary);
+}
+
+.sph-fig figcaption {
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}

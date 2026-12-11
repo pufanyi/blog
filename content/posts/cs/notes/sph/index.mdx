@@ -1,0 +1,246 @@
+---
+title: "Smoothed Particle Hydrodynamics"
+date: "2026-12-11"
+description: "从 Lagrangian 无网格视角出发，推导 SPH 的光滑核场重构、密度估计、WCSPH 状态方程与动量守恒对称梯度，串联 Symplectic Euler 时间积分、CFL 步长条件、Spatial Hashing 邻域加速与不可压变体演进。"
+authors:
+  - "Fanyi Pu"
+  - "Gemini 4 Carbon"
+---
+
+在流体仿真中，描述连续介质运动主要有两种视角：**Eulerian** 视角在空间中固定网格节点，记录流体流经各固定位置时的物理量变化；**Lagrangian** 视角则随流体微团一起运动，用一组携带质量、速度等物理属性的离散 **particles** 追踪物质轨迹。
+
+**Smoothed Particle Hydrodynamics (SPH)** 是一种纯 mesh-free 的 Lagrangian 方法，最初由 Gingold 与 Monaghan [@gingold1977smoothed] 及 Lucy [@lucy1977numerical] 为非球对称天体物理模拟独立提出，后由 Monaghan [@monaghan1994simulating] 引入 free-surface flows 仿真。由于无需维护网格拓扑，它在飞溅、碎裂、大变形等自由表面场景中非常自然，且每个时间步自动由粒子质量保证总质量守恒。本文沿胡渊鸣 [GAMES 201](https://yuanming.taichi.graphics/teaching/2020-games201/) 课程中 Lagrangian 流体仿真的脉络整理 SPH 的核心推导与工程机制。
+
+## 连续场的核函数近似与粒子离散
+
+直觉上很容易把每个 SPH 粒子想象成“一小团水滴”，但严格来说，**SPH 粒子并不是孤立的刚性水珠，而是连续物理场在空间中随流移动的采样与插值节点**。流体在任意空间位置 $\mathbf{x}$（包括没有粒子恰好落在该点的位置）都定义了密度 $\rho(\mathbf{x})$、压强 $p(\mathbf{x})$、速度 $\mathbf{v}(\mathbf{x})$ 等连续场；SPH 的核心机制是用粒子携带的离散采样值结合 **smoothing kernel** 重构整个连续场及其空间导数。
+
+### 从 Dirac $\delta$ 恒等式到光滑核近似
+
+对空间中任意连续场 $A(\mathbf{x})$，由 Dirac delta 函数的筛选性质有精确恒等式：
+
+$$
+A(\mathbf{x}) = \int_{\Omega} A(\mathbf{x}')\,\delta(\mathbf{x} - \mathbf{x}')\,\mathrm{d}\mathbf{x}'
+$$
+
+$\delta$ 函数是奇异点分布，无法直接在有限个离散点上求值。SPH 将 $\delta(\mathbf{x} - \mathbf{x}')$ 替换为一个径向对称、光滑且具有 compact support 的核函数 $W(\lVert \mathbf{x} - \mathbf{x}' \rVert_2, h)$，其中 $h$ 为 **smoothing length**，控制平滑半径的尺度：
+
+$$
+A(\mathbf{x}) \approx \int_{\Omega} A(\mathbf{x}')\,W(\lVert \mathbf{x} - \mathbf{x}' \rVert_2, h)\,\mathrm{d}\mathbf{x}'
+$$
+
+为了让上述卷积逼近原场，核函数 $W(r, h)$（记 $r = \lVert \mathbf{x} - \mathbf{x}' \rVert_2$）需要满足三条基本性质：
+
+1. **Normalization**：$\int_{\Omega} W(\lVert \mathbf{x} - \mathbf{x}' \rVert_2, h)\,\mathrm{d}\mathbf{x}' = 1$，保证常数场经过平滑后大小不变；
+2. **Compact Support**：存在截断半径 $\bar{h} = s \cdot h$（$s$ 为核函数相关的常数因子，常见取 $1$ 或 $2$），当 $r \ge \bar{h}$ 时 $W(r, h) = 0$，使每个点只需与局部邻域交互；
+3. **极限收敛与非负性**：非负偶函数（$W(r, h) \ge 0$），且当 $h \to 0$ 时 $W(\lVert \mathbf{x} - \mathbf{x}' \rVert_2, h) \to \delta(\mathbf{x} - \mathbf{x}')$。
+
+### 粒子体积离散
+
+接下来将体积积分离散为对所有采样粒子 $j$ 的求和。若第 $j$ 个粒子的质量为 $m_j$、所在处的流体密度为 $\rho_j$，则该粒子代表的微元体积为 $\Delta V_j = \frac{m_j}{\rho_j}$。将 $\mathrm{d}\mathbf{x}'$ 替换为 $\Delta V_j$，即得到 SPH 的基本场插值公式：
+
+$$
+A(\mathbf{x}) \approx \sum_j A_j \frac{m_j}{\rho_j} W(\lVert \mathbf{x} - \mathbf{x}_j \rVert_2, h)
+$$
+
+（注：GAMES 201 课件对应页将该式印作了 $\sum_i A_i \frac{m_i}{\rho_i} W(\lVert \mathbf{x} - \mathbf{x}_j \rVert_2, h)$，核函数内部的粒子下标应与求和指标一致；本文统一以 $j$ 遍历邻居粒子，留出 $i$ 表示待求值的目标粒子 $\mathbf{x}_i$。）
+
+<SphKernelSmoothingFigure />
+
+### 密度估计
+
+所有场插值公式都依赖粒子体积 $\frac{m_j}{\rho_j}$，其中粒子质量 $m_j$ 在模拟开始时固定不变，而局部密度 $\rho_j$ 会随着粒子聚集或分散实时变化。
+
+将待插值的物理量直接取为密度场本身（$A = \rho$），并在粒子 $i$ 的位置 $\mathbf{x}_i$ 处求值，求和项中的 $\rho_j$ 恰好与分母约去：
+
+$$
+\rho_i = \rho(\mathbf{x}_i) \approx \sum_j \rho_j \frac{m_j}{\rho_j} W(\lVert \mathbf{x}_i - \mathbf{x}_j \rVert_2, h) = \sum_j m_j W(\lVert \mathbf{x}_i - \mathbf{x}_j \rVert_2, h)
+$$
+
+这里的求和包含 $j = i$ 自身项 $m_i W(0, h)$。这一消去性质使密度不依赖任何先验体积估计，成为每个 SPH 时间步中**第一步**计算的基础量；并且对全空间积分时：
+
+$$
+\int_{\Omega} \rho(\mathbf{x})\,\mathrm{d}\mathbf{x} = \sum_j m_j \int_{\Omega} W(\lVert \mathbf{x} - \mathbf{x}_j \rVert_2, h)\,\mathrm{d}\mathbf{x} = \sum_j m_j
+$$
+
+只要粒子数与粒子质量不变且核函数严格归一化，系统的总质量便天然精确守恒。
+
+## 控制方程与 Weakly Compressible SPH
+
+### Lagrangian 视角下的动量方程
+
+在 inviscid 假设下，流体微团只受压强梯度力与体积外力（如重力 $\mathbf{g}$）驱动，其 Euler 动量方程写作：
+
+$$
+\frac{D\mathbf{v}}{Dt} = -\frac{1}{\rho}\nabla p + \mathbf{g}
+$$
+
+左端的 $\frac{D\mathbf{v}}{Dt}$ 是 **material derivative**（随流体微团运动观察到的加速度）。在固定的 Eulerian 网格上，material derivative 需要展开为局部时间导数与非线性 advection 项之和 $\frac{D\mathbf{v}}{Dt} = \frac{\partial \mathbf{v}}{\partial t} + (\mathbf{v} \cdot \nabla)\mathbf{v}$，对流项的离散往往是网格法的难点；而在 Lagrangian 视角下，每个粒子本身就随着流体速度 $\frac{D\mathbf{x}_i}{Dt} = \mathbf{v}_i$ 移动，对流过程已经自动体现在粒子的位置更新中，因此 $\frac{D\mathbf{v}_i}{Dt}$ 直接就是第 $i$ 个粒子自身的速度时间导数。（部分早期图形学文献如 Becker 与 Teschner [@becker2007weakly] 在连续流体方程处混用了普通导数或偏导记号，严格写法应使用 $\frac{D\mathbf{v}}{Dt}$ 以区分随质点加速度与固定空间点处的局部变化率 $\frac{\partial \mathbf{v}}{\partial t}$。）
+
+若进一步考虑流体 viscosity 与 surface tension，只需在右端继续叠加粘性耗散项与表面张力项，形成完整的 Navier–Stokes 动量方程（系统性的图形学离散综述参见 Koschier 等人的教程 [@koschier2019smoothed]）。
+
+### 用 Equation of State 替代全局不可压求解
+
+真实液体（如水）在常温常压下几乎不可压缩（$\rho \approx \rho_0$，等价于速度场无散 $\nabla \cdot \mathbf{v} = 0$）。在传统网格流体求解器中，严格维持不可压需要联立连续性方程求解一个全局的 **Pressure Poisson Equation (PPE)** 线性方程组。
+
+**Weakly Compressible SPH (WCSPH)** [@becker2007weakly] 采用了更直接的显式策略：允许流体存在极微小的可压缩性（通常把密度波动控制在 $1\%$ 以内），通过代数形式的 **Equation of State (EOS)** 直接由局部密度 $\rho_i$ 算出局部压强 $p_i$，从而完全避开全局线性方程组求解。液体模拟中最常用的是 **Tait equation**：
+
+$$
+p_i = B \left( \left(\frac{\rho_i}{\rho_0}\right)^{\gamma} - 1 \right)
+$$
+
+其中各物理参数的含义与作用如下：
+
+- $\rho_0$：**rest density**（静态参考密度，如水取 $1000\ \mathrm{kg/m^3}$）。当局部粒子间距恰好使 $\rho_i = \rho_0$ 时，$p_i = 0$；一旦粒子相互挤压导致 $\rho_i > \rho_0$，压强迅速升高并产生排斥性的压强梯度力，把粒子推回参考密度。
+- $\gamma$：刚度指数常数，液体模拟中通常取 $\gamma \approx 7$。高次幂使密度略微超过 $\rho_0$ 时压强便急剧非线性增长，有效抵抗过度压缩。
+- $B$：**bulk modulus**（体积模量相关常数），决定压强对密度变化的敏感度（等价于设定人造声速 $c_s$，满足 $B = \frac{\rho_0 c_s^2}{\gamma}$）。$B$ 越大，流体越接近严格不可压，但声波传播越快，允许的显式时间步长 $\Delta t$ 也就越苛刻。
+
+（在自由液面附近，由于外部缺少邻居粒子，$\rho_i$ 常会低于 $\rho_0$。若直接代入 EOS 会产生负压强 $p_i < 0$，将表面粒子向内拉拢结团，引发 **tensile instability**；因此实现时通常会将压强截断为非负值 $p_i = \max\!\left(0,\ B\left((\rho_i/\rho_0)^\gamma - 1\right)\right)$。）
+
+## SPH 中的空间梯度与动量守恒
+
+有了每个粒子的密度 $\rho_i$ 与压强 $p_i$，下一步是计算动量方程中的压强梯度项 $-\frac{1}{\rho_i}\nabla p_i$。
+
+### 朴素求导的缺陷
+
+在插值公式 $A(\mathbf{x}) \approx \sum_j A_j \frac{m_j}{\rho_j} W(\lVert \mathbf{x} - \mathbf{x}_j \rVert_2, h)$ 中，空间坐标 $\mathbf{x}$ 只出现在核函数 $W$ 内部。如果直接对 $\mathbf{x}$ 求梯度并在 $\mathbf{x}_i$ 处取值，会得到朴素梯度算子：
+
+$$
+\nabla A_i^{\mathrm{naive}} = \sum_j A_j \frac{m_j}{\rho_j} \nabla_{\mathbf{x}_i} W(\lVert \mathbf{x}_i - \mathbf{x}_j \rVert_2, h)
+$$
+
+这个表达式在实际物理模拟中有两个严重缺陷：
+
+1. **零阶不一致性**：即便全场处处为常数（$A_j \equiv c$），当粒子分布不均匀或处于自由边界时，$\sum_j \frac{m_j}{\rho_j}\nabla_{\mathbf{x}_i} W_{ij} \neq \mathbf{0}$，会产生虚假的净推力；
+2. **违背牛顿第三定律，动量不守恒**：粒子 $i$ 受到的压强力为 $\mathbf{f}_i^{\mathrm{pressure}} = -m_i \frac{\nabla p_i}{\rho_i}$。若代入朴素梯度，粒子 $j$ 对粒子 $i$ 的作用力正比于 $\frac{m_i m_j}{\rho_i \rho_j} p_j \nabla_{\mathbf{x}_i} W_{ij}$，而粒子 $i$ 对粒子 $j$ 的作用力正比于 $\frac{m_j m_i}{\rho_j \rho_i} p_i \nabla_{\mathbf{x}_j} W_{ji}$。尽管核函数梯度满足反对称性 $\nabla_{\mathbf{x}_i} W_{ij} = -\nabla_{\mathbf{x}_j} W_{ji}$，但只要 $p_i \neq p_j$，两者的系数就不相等，导致 $\mathbf{f}_{ij} \neq -\mathbf{f}_{ji}$，系统总动量会发生虚假漂移。
+
+### 对称梯度公式的构造
+
+为了让成对粒子之间的作用力关于指标 $i, j$ 对称，利用商的求导法则展开 $\nabla\!\left(\frac{A}{\rho}\right)$：
+
+$$
+\nabla\!\left(\frac{A}{\rho}\right) = \frac{\nabla A}{\rho} - \frac{A}{\rho^2}\nabla\rho
+\quad\Longrightarrow\quad
+\nabla A = \rho \left[ \nabla\!\left(\frac{A}{\rho}\right) + \frac{A}{\rho^2}\nabla\rho \right]
+$$
+
+对右端括号里的 $\nabla\!\left(\frac{A}{\rho}\right)$ 和 $\nabla\rho$ 分别应用朴素 SPH 导数近似（记 $W_{ij} = W(\lVert \mathbf{x}_i - \mathbf{x}_j \rVert_2, h)$）：
+
+$$
+\begin{aligned}
+\nabla\!\left(\frac{A}{\rho}\right)_i &\approx \sum_j \left(\frac{A_j}{\rho_j}\right) \frac{m_j}{\rho_j} \nabla_{\mathbf{x}_i} W_{ij} = \sum_j m_j \frac{A_j}{\rho_j^2} \nabla_{\mathbf{x}_i} W_{ij} \\
+(\nabla \rho)_i &\approx \sum_j \rho_j \frac{m_j}{\rho_j} \nabla_{\mathbf{x}_i} W_{ij} = \sum_j m_j \nabla_{\mathbf{x}_i} W_{ij}
+\end{aligned}
+$$
+
+将两式代回 $\nabla A_i$，即得到 SPH 中标准的对称梯度公式：
+
+$$
+\nabla A_i = \rho_i \sum_j m_j \left( \frac{A_i}{\rho_i^2} + \frac{A_j}{\rho_j^2} \right) \nabla_{\mathbf{x}_i} W(\lVert \mathbf{x}_i - \mathbf{x}_j \rVert_2, h)
+$$
+
+把 $A = p$ 代入粒子 $i$ 所受的压强加速度与压强力：
+
+$$
+-\frac{1}{\rho_i}\nabla p_i = -\sum_j m_j \left( \frac{p_i}{\rho_i^2} + \frac{p_j}{\rho_j^2} \right) \nabla_{\mathbf{x}_i} W_{ij},
+\qquad
+\mathbf{f}_i^{\mathrm{pressure}} = -m_i\frac{\nabla p_i}{\rho_i} = -\sum_j m_i m_j \left( \frac{p_i}{\rho_i^2} + \frac{p_j}{\rho_j^2} \right) \nabla_{\mathbf{x}_i} W_{ij}
+$$
+
+此时括号内的系数 $m_i m_j \left(\frac{p_i}{\rho_i^2} + \frac{p_j}{\rho_j^2}\right)$ 关于 $i, j$ 完全对称，而径向核函数梯度满足 $\nabla_{\mathbf{x}_i} W_{ij} = -\nabla_{\mathbf{x}_j} W_{ji}$ 且方向严格沿着两粒子连线 $\mathbf{x}_i - \mathbf{x}_j$。因此任意一对粒子间的压强作用力严格满足 $\mathbf{f}_{ij} = -\mathbf{f}_{ji}$ 且共线反向，**精确保持系统的总线动量与总角动量守恒**。
+
+需要注意的是，该算子在粒子无序分布时依然不具备常数场梯度精确归零的逼近精度（括号内为加号而非差值），但在动力学仿真中优先保证了守恒律，避免流体发生非物理的整体自发加速。对于粘性项 $\nu \nabla^2 \mathbf{v}$ 所需的 Laplace operator，同样需要专门构造混合差分与核梯度的离散格式，避免直接对核函数求二阶导带来的振荡噪声 [@koschier2019smoothed]。
+
+## WCSPH 模拟循环与时间步长限制
+
+### 单个 Substep 的完整流程
+
+将上述模块串联起来，WCSPH 每个时间步（substep）的计算流程分为三步：
+
+1. **密度与压强更新**：对每个粒子 $i$，搜索其截断半径 $\bar{h}$ 内的邻居粒子 $j$，计算密度并由 EOS 求压强：
+
+   $$
+   \rho_i = \sum_j m_j W(\lVert \mathbf{x}_i - \mathbf{x}_j \rVert_2, h), \qquad
+   p_i = B\left(\left(\frac{\rho_i}{\rho_0}\right)^{\gamma} - 1\right)
+   $$
+
+2. **加速度求解**：利用上一阶段算出的全体 $(\rho_j, p_j)$，对每个粒子 $i$ 计算对称压强梯度（及粘性、表面张力等附加项），得到物质加速度：
+
+   $$
+   \frac{D\mathbf{v}_i}{Dt} = -\sum_j m_j \left( \frac{p_i}{\rho_i^2} + \frac{p_j}{\rho_j^2} \right) \nabla_{\mathbf{x}_i} W(\lVert \mathbf{x}_i - \mathbf{x}_j \rVert_2, h) + \mathbf{g}
+   $$
+
+   第 1 步和第 2 步必须是**两趟独立的粒子遍历**：必须先算完所有粒子的 $\rho_j$ 和 $p_j$，才能在第 2 步对称地读取邻居的 $\frac{p_j}{\rho_j^2}$。
+
+3. **Symplectic Euler 时间积分**（配合边界碰撞处理）：先用当前加速度更新速度，再立刻用新速度推进位置：
+
+   $$
+   \begin{aligned}
+   \mathbf{v}_i^{t+1} &= \mathbf{v}_i^t + \Delta t \left.\frac{D\mathbf{v}_i}{Dt}\right|_t \\
+   \mathbf{x}_i^{t+1} &= \mathbf{x}_i^t + \Delta t\,\mathbf{v}_i^{t+1}
+   \end{aligned}
+   $$
+
+之所以使用 **Symplectic Euler** 而非 Forward Euler，机制与弹簧质点系统一致：高刚度 EOS 在粒子靠近时等价于极硬的非线性排斥势，Forward Euler 会每步注入虚假能量导致发散，而 Symplectic Euler 在步长处于稳定域内时保持相空间结构与长期能量有界（谱稳定性与相空间错切推导详见 [Euler Time Integration](/blog/cs/notes/euler-time-integration)）。
+
+### Courant–Friedrichs–Lewy (CFL) 条件
+
+由于采用显式时间积分，时间步长 $\Delta t$ 受到 **CFL condition** 的严格约束：在一个时间步内，物理信息（粒子运动或压力声波）传播的距离不能超过空间离散尺度 $\Delta x$（如粒子直径或核函数尺度）的一定比例：
+
+$$
+C = \frac{u\,\Delta t}{\Delta x} \le C_{\max} \sim 1
+$$
+
+其中 $C$ 称为 **CFL number**（或 Courant number），$u$ 为系统中的最大特征速度。一旦步长过大导致 $C > C_{\max}$，粒子在单步内就会直接刺入邻居的核心排斥区，下一帧触发巨大的密度峰值与压强反弹，引发连锁数值爆炸。
+
+图形学常见仿真方法中的典型 $C_{\max}$ 经验范围对比如下：
+
+| 仿真方法 | 典型 $C_{\max}$ 范围 | 步长受限的主要原因 |
+| --- | --- | --- |
+| **SPH (WCSPH)** | $\sim 0.4$ | 显式压强梯度刚度极高，特征速度包含状态方程引入的高人造声速 $c_s$ |
+| **MPM** | $0.3 \sim 1$ | 背景网格尺寸 $\Delta x$ 与材料弹塑性波速限制 |
+| **FLIP fluid (smoke)** | $1 \sim 5+$ | 压强通过网格隐式投影求解，advection 采用 semi-Lagrangian 回溯，可跨越多个网格 |
+
+这也是基础 WCSPH 最核心的工程痛点：为了把密度压缩率压制在 $1\%$ 以内，bulk modulus $B$（即人造声速 $c_s$）必须设得远大于流体实际流速 $\lVert \mathbf{v}_{\max} \rVert$，导致特征速度 $u$ 由声速主导，$\Delta t$ 被迫压到极小，每渲染一帧往往需要拆分为几十上百个 substep。
+
+## 邻域搜索加速：从 $O(n^2)$ 到 $O(n)$
+
+在计算 $\rho_i$ 与 $\nabla p_i$ 时，如果对每个粒子 $i$ 都遍历全部 $n$ 个粒子 $j$，单个 substep 的时间复杂度为 $O(n^2)$，当粒子数达到数万至数百万时完全不可接受。
+
+加速的依据直接来自核函数的 **compact support** 性质：当 $\lVert \mathbf{x}_i - \mathbf{x}_j \rVert_2 \ge \bar{h}$ 时，$W$ 与 $\nabla W$ 恒等于 $0$，距离超过 $\bar{h}$ 的粒子对没有任何贡献。
+
+### Uniform Grid 与 Spatial Hashing
+
+工程上最标准的加速结构是在空间中铺设边长恰好等于核截断半径 $\bar{h}$ 的 **uniform voxel grid**：
+
+1. **粒子分桶**：对每个粒子坐标 $\mathbf{x}_i$，通过整除 $\lfloor \mathbf{x}_i / \bar{h} \rfloor$ 映射到所属的网格单元，复杂度为 $O(n)$；
+2. **局部邻域查询**：由于网格边长为 $\bar{h}$，与粒子 $i$ 距离小于 $\bar{h}$ 的所有邻居粒子，必然落在粒子 $i$ 所在格子及其紧邻的一圈格子内——在 2D 中只需检查 $3 \times 3 = 9$ 个格子，在 3D 中只需检查 $3 \times 3 \times 3 = 27$ 个格子。
+
+<SphSpatialHashingFigure />
+
+只要流体没有发生病态坍缩（近似不可压保证了单位体积内的粒子数有常数上界），每个格子内的平均粒子数就是常数 $O(1)$，因此单个粒子的邻域求和只需检查常数个候选粒子，**将单步总时间复杂度从 $O(n^2)$ 降至线性 $O(n)$**。
+
+当流体在开阔空间中飞溅时，包围盒内绝大多数体素是空的。为了避免分配庞大的三维稠密数组，通常采用 **compact spatial hashing** [@ihmsen2011parallel; @koschier2019smoothed]，仅对非空体素建立哈希索引并配合计数排序将同一格子的粒子在内存中连续排列，兼顾 $O(n)$ 复杂度与缓存局部性。
+
+## SPH 的进阶演进与相关粒子方法
+
+### 克服 WCSPH 刚度瓶颈的不可压变体
+
+围绕“如何在不采用极小 $\Delta t$ 的前提下抑制流体压缩”，计算机图形学发展出了几条主流改进路线（系统综述见 Ihmsen 等人的报告 [@ihmsen2014sph]）：
+
+- **Predictive-Corrective Incompressible SPH (PCISPH)** [@solenthaler2009predictive]：放弃高刚度 EOS，改为“预测—校正”循环——先外推无压强作用下的预测位置与密度误差，再迭代累加修正压强，直到预测密度误差低于阈值，步长可比 WCSPH 放大一个数量级以上。
+- **Position-Based Fluids (PBF)** [@macklin2013position]：将 SPH 的密度估计嵌入 Position-Based Dynamics 框架，把不可压条件写成关于粒子位置的非线性约束 $C_i(\mathbf{x}) = \frac{\rho_i}{\rho_0} - 1 = 0$，通过 Gauss–Seidel 式的局部位置投影直接修正粒子坐标（即 Taichi 内置示例 `ti example pbf2d` 的算法）。由于直接修正位置而非依赖显式刚性力积分，PBF 在大步长下依然非常稳定，适合实时交互场景，代价是引入与迭代次数相关的等效刚度变化和 numerical damping。
+- **Divergence-Free SPH (DFSPH)** [@bender2015divergence]：在单步内交替运行两个隐式压力求解器——一个消除密度偏差（$\rho_i = \rho_0$），另一个强制速度场无散（$\frac{D\rho_i}{Dt} = -\rho_i \nabla \cdot \mathbf{v}_i = 0$），在大步长、低耗散与高精度不可压之间取得了良好的平衡。
+
+下面的二维溃坝（dam break）交互实验使用同一套 $3 \times 3$ 均匀网格邻域搜索，对比显式状态方程 **WCSPH** 与位置约束投影 **PBF**。在 WCSPH 模式下调低 $B$ 可以观察到底部粒子在重力下出现明显的体积压缩，调大 $\Delta t$ 或 $B$ 使 CFL 超过稳定阈值则会触发显式压强过冲失稳；切换到 PBF 后，即使在大步长下也能稳定维持参考密度：
+
+<SphDamBreakPlayground />
+
+### 其他粒子类物理仿真方法
+
+除 SPH 家族外，物理仿真中还有几类常见的无网格或粒子方法，针对的介质与离散思想各有侧重：
+
+- **Discrete Element Method (DEM)** [@bell2005particle]：每个粒子直接代表一颗真实的宏观颗粒（沙砾、碎石），通过显式接触检测、法向弹性排斥与切向库仑摩擦模拟 granular materials，无需核函数重构连续场；
+- **Moving Particle Semi-implicit (MPS)** [@koshizuka1996moving]：核工程领域独立发展出的无网格不可压流体方法，用粒子间权重函数替代 SPH 核导数并隐式求解压强泊松方程；
+- **Power Particles** [@degoes2015power]：利用加权 Voronoi 图（power diagrams）为每个粒子显式划分体积精确受控的多面体胞腔，从几何上严格保证不可压与无翻折；
+- **Peridynamics** [@levine2014peridynamic]：用邻域积分算子替代连续介质力学中的空间偏导数，使裂纹尖端等不连续处依然具有良定义的控制方程，适合模拟固体的断裂与破碎。
